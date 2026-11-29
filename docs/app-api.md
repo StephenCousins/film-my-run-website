@@ -97,7 +97,7 @@ on disconnect or account deletion).
 - **`GET /api/app/v1/garmin`** (bearer) → `{ ok, available, connected }`. `available` is false until the keys are set.
 - **`POST /api/app/v1/garmin`** (bearer) → `{ ok, url }`. The app opens `url` in `ASWebAuthenticationSession` with
   callback scheme `filmmyrun`. `503 garmin_unavailable` without keys.
-- **`DELETE /api/app/v1/garmin`** (bearer) → `{ ok }`. Deregisters at Garmin (best effort) and deletes the link.
+- **`POST /api/app/v1/garmin/disconnect`** (bearer) → `{ ok }`. Deregisters at Garmin (best effort) and deletes the link.
 - **`GET /api/garmin/callback`** (Garmin redirects here) → 302 to `filmmyrun://garmin?result=connected|denied|error`.
   No table for the handshake: `state` is HMAC-signed with the client secret, carries the member id and expires in
   15 minutes; the PKCE verifier is derived from the state with the same secret.
