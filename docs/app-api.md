@@ -115,4 +115,9 @@ on disconnect or account deletion).
 Env (Railway): `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, optional `GARMIN_REDIRECT_URI` (default
 `https://filmmyrun.com/api/garmin/callback`; must match the portal exactly).
 
-Not built yet: Training API (workouts to the watch).
+- **`POST /api/app/v1/garmin/workouts`** (bearer) `{ date: "YYYY-MM-DD", name, description?, steps, replaceWorkoutId? }`
+  → `{ ok, workoutId }`. Training API: creates the workout and schedules it on `date`; Garmin Connect syncs it to
+  the watch. Plans are generated in the app, so the app sends the session as steps: `{ minutes, zone, recovery?,
+  fastSecPerKm?, slowSecPerKm? }` or `{ repeat, steps: [...] }` (checked with zod in `src/lib/garmin/workouts.ts`).
+  `replaceWorkoutId` (the id a previous send returned) is deleted first, so a resend never leaves two. Errors:
+  `400 bad_workout`, `409 garmin_not_connected`, `502 garmin_failed`, `503 garmin_unavailable`.
