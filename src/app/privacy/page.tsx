@@ -38,7 +38,7 @@ export default function PrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 2 October 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 29 November 2026</p>
 
               <Section title="1. Who we are">
                 <P>
@@ -77,6 +77,16 @@ export default function PrivacyPage() {
                   used for advertising. You can turn access off at any time in the Health app.
                 </P>
 
+                <H3>Garmin</H3>
+                <P>
+                  If you connect your Garmin account, Garmin sends us your running activities (distance, time, pace,
+                  heart rate, route) so we can tick off training sessions and keep your race predictions up to date.
+                  If you choose to, we can also send planned workouts to your watch. We never see your Garmin
+                  password, we never change anything else in your Garmin account, and Garmin data is never sold, used
+                  for advertising or sent to an AI service. It is stored on our server and deleted when you disconnect
+                  Garmin or delete your account. You can disconnect at any time in the app or in Garmin Connect.
+                </P>
+
                 <H3>FMR Club</H3>
                 <P>
                   In the app, FMR Club is bought through Apple. Apple handles the payment and tells us only whether
@@ -105,7 +115,7 @@ export default function PrivacyPage() {
               <Section title="4. Legal basis">
                 <List>
                   <li><strong>Contract:</strong> to provide what you signed up for or bought</li>
-                  <li><strong>Consent:</strong> for the newsletter, notifications and Apple Health access, which you can withdraw at any time</li>
+                  <li><strong>Consent:</strong> for the newsletter, notifications, Apple Health access and Garmin connection, which you can withdraw at any time</li>
                   <li><strong>Legitimate interests:</strong> to keep the services secure and working</li>
                   <li><strong>Legal obligation:</strong> to keep records the law requires</li>
                 </List>
@@ -116,6 +126,7 @@ export default function PrivacyPage() {
                 <List>
                   <li><strong>Apple:</strong> Sign in with Apple, in-app purchases and push notifications</li>
                   <li><strong>Google:</strong> Google sign-in on the website</li>
+                  <li><strong>Garmin:</strong> only if you connect it; we receive your activities and can send workouts to your watch</li>
                   <li><strong>Stripe:</strong> payments for the shop and website memberships</li>
                   <li><strong>Printify and Contrado:</strong> your name and delivery address, to print and post your order</li>
                   <li><strong>Resend:</strong> sending sign-in codes, order emails and the newsletter</li>
