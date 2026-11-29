@@ -481,10 +481,10 @@ describe('the social post step', () => {
   });
 
   it('the newer story without a usable photo does not take the slot from an older one with one', async () => {
-    const { d, posted, skipped } = socialDeps({ socialStories: rows({ 102: { image_source_width: 900 } }) });
+    const { d, posted, skipped } = socialDeps({ socialStories: rows({ 102: { image_source_width: 850 } }) });
     await runNews({ now: new Date(), dryRun: false, deps: d as never });
     expect(posted).toEqual([101]);
-    expect(skipped).toEqual([[102, 'photo too small (900px wide, needs 1080)']]);
+    expect(skipped).toEqual([[102, 'photo too small (850px wide, needs 900)']]);
   });
 
   it('no story with a usable photo: nothing posted, nothing thrown, each skip recorded', async () => {
