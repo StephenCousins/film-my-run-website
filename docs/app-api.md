@@ -85,3 +85,28 @@ Daily race quiz, the same five on the website and in the app. Logic in `src/lib/
   → `{ ok, stats: { played, streak, bestStreak, lastPlayed, bestScore, totalScore }, today: { puzzle, answers, clues } | null }`.
   Bearer (app) or session cookie (website); 401 signed out. The server scores the game from that day's rounds; the
   first finished game for a puzzle wins. Table `runguessr_results`.
+
+## Garmin (connect flow, 29 Nov 2026)
+
+Garmin Connect Developer Program, Starter tier (accepted 29 Nov 2026; Activity + Training APIs). OAuth 2.0 with
+PKCE. Logic in `src/lib/garmin/oauth.ts`. The link is a row in `accounts` (provider `garmin`, `provider_account_id` =
+Garmin's user id, tokens in `access_token` / `refresh_token` / `expires_at`), so it cascades on account deletion.
+Promises that bind this code: the Garmin section of `/privacy` (data never sold, advertised or sent to AI; deleted
+on disconnect or account deletion).
+
+- **`GET /api/app/v1/garmin`** (bearer) → `{ ok, available, connected }`. `available` is false until the keys are set.
+- **`POST /api/app/v1/garmin`** (bearer) → `{ ok, url }`. The app opens `url` in `ASWebAuthenticationSession` with
+  callback scheme `filmmyrun`. `503 garmin_unavailable` without keys.
+- **`DELETE /api/app/v1/garmin`** (bearer) → `{ ok }`. Deregisters at Garmin (best effort) and deletes the link.
+- **`GET /api/garmin/callback`** (Garmin redirects here) → 302 to `filmmyrun://garmin?result=connected|denied|error`.
+  No table for the handshake: `state` is HMAC-signed with the client secret, carries the member id and expires in
+  15 minutes; the PKCE verifier is derived from the state with the same secret.
+- **`POST /api/garmin/webhook`**: set as the Deregistration and User Permissions Change push URL in the Developer
+  Portal. Deregistration deletes the link; a permissions change is stored in `accounts.scope`. Always 200.
+- Account deletion (`auth/delete`) also deregisters at Garmin.
+
+Env (Railway): `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, optional `GARMIN_REDIRECT_URI` (default
+`https://filmmyrun.com/api/garmin/callback`; must match the portal exactly).
+
+Not built yet: the Activity push endpoint (runs ticking off sessions), Training API (workouts to the watch), and
+the app's Connect Garmin screen.

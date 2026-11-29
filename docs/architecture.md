@@ -262,6 +262,7 @@ Prisma directly. The iOS app's `/api/app/v1/*` routes are in `docs/app-api.md`.
 | YouTube Data API | Video embeds, live/upcoming streams, cached view + subscriber counts | `YOUTUBE_API_KEY` |
 | OpenRouter | LLM calls (see `docs/llm.md`) | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` |
 | Anthropic (prepaid credit) | WRITING_MODEL calls while the credit lasts (see `docs/llm.md`) | `ANTHROPIC_CREDIT_API_KEY` |
+| Garmin Connect (Starter) | Members connect Garmin from the app (`docs/app-api.md` § Garmin) | `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, `GARMIN_REDIRECT_URI` (optional) |
 | Brave Search | Shoe Finder review/image search | `BRAVE_SEARCH_API_KEY` |
 | Meta Graph API | News stories to the Facebook Page + Instagram (`docs/social-posts.md`); GitHub news workflow | `META_FB_PAGE_ID`, `META_IG_USER_ID`, `META_FB_PAGE_ACCESS_TOKEN`, `META_FB_PAGE_USERNAME_EXPECTED`, `META_IG_USERNAME_EXPECTED` (account lock) |
 | NextAuth + Google | Sign-in | `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_*` |

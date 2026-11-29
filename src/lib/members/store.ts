@@ -1,5 +1,6 @@
 /** Prisma side of member sign-in. `verification_tokens` and `sessions` are NextAuth's unused tables. */
 import bcrypt from 'bcryptjs';
+import { disconnectGarmin } from '@/lib/garmin/oauth';
 import { ownTypeOffAvailable } from '@/lib/shop/own-type';
 import { prisma } from '@/lib/db';
 import { subscribe } from '@/lib/newsletter/consent';
@@ -85,13 +86,15 @@ export const liveMemberDeps: MemberDeps = {
     // App Review 5.1.1(v): tell Apple to forget the Sign in with Apple grant. Best effort, as Stripe above is not.
     const apple = await prisma.accounts.findMany({ where: { user_id: userId, provider: 'apple', refresh_token: { not: null } }, select: { refresh_token: true } });
     for (const a of apple) await revokeAppleToken(a.refresh_token!);
+    // Privacy page: Garmin data goes with the account. Tell Garmin to stop sending; best effort, the link row cascades anyway.
+    await disconnectGarmin(userId).catch((e) => console.warn('Garmin disconnect on delete failed', (e as Error).message));
     await prisma.$transaction([
       // Ask Stephen threads hang off the install, not the account; the account's email is the link we have.
       prisma.chat_threads.deleteMany({ where: { email: { equals: u.email, mode: 'insensitive' } } }),
       // Orders are the shop's records; they keep their email and lose the account link.
       prisma.orders.updateMany({ where: { user_id: userId }, data: { user_id: null } }),
       prisma.verification_tokens.deleteMany({ where: { identifier: u.email.toLowerCase() } }),
-      // Sessions, Apple links, saved routes and shoe ratings cascade.
+      // Sessions, Apple and Garmin links, saved routes and shoe ratings cascade.
       prisma.users.delete({ where: { id: userId } }),
     ]);
   },
