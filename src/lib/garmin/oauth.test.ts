@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeUrl, deregisteredIds, permissionChanges, pkceChallenge, pkceVerifier, readState, signState } from './oauth';
+import { authorizeUrl, deregisteredIds, permissionChanges, pkceChallenge, pkceVerifier, pushedActivities, readState, signState } from './oauth';
 
 const secret = 'test-secret';
 
@@ -43,5 +43,23 @@ describe('webhook bodies', () => {
   it('reads permission changes', () => {
     expect(permissionChanges({ userPermissionsChange: [{ userId: 'a', permissions: ['ACTIVITY_EXPORT'] }, { userId: 'b' }] }))
       .toEqual([{ userId: 'a', permissions: ['ACTIVITY_EXPORT'] }]);
+  });
+});
+
+describe('pushed activities', () => {
+  it('keeps runs and walks with only the fields tick-off needs', () => {
+    const acts = pushedActivities({
+      activities: [
+        { userId: 'g1', summaryId: 's1', activityType: 'TRAIL_RUNNING', startTimeInSeconds: 1_764_400_000, durationInSeconds: 3600.4, distanceInMeters: 10000, averageHeartRateInBeatsPerMinute: 150 },
+        { userId: 'g1', summaryId: 's2', activityType: 'HIKING', startTimeInSeconds: 1_764_400_000, durationInSeconds: 600 },
+        { userId: 'g1', summaryId: 's3', activityType: 'CYCLING', startTimeInSeconds: 1_764_400_000, durationInSeconds: 600 },
+        { userId: 'g1', summaryId: 's4', activityType: 'RUNNING', durationInSeconds: 600 },
+      ],
+    });
+    expect(acts).toEqual([
+      { userId: 'g1', summaryId: 's1', activityType: 'TRAIL_RUNNING', startAt: new Date(1_764_400_000_000), durationS: 3600, distanceM: 10000 },
+      { userId: 'g1', summaryId: 's2', activityType: 'HIKING', startAt: new Date(1_764_400_000_000), durationS: 600, distanceM: null },
+    ]);
+    expect(pushedActivities({ deregistrations: [] })).toEqual([]);
   });
 });

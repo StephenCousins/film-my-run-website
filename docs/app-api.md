@@ -101,12 +101,18 @@ on disconnect or account deletion).
 - **`GET /api/garmin/callback`** (Garmin redirects here) → 302 to `filmmyrun://garmin?result=connected|denied|error`.
   No table for the handshake: `state` is HMAC-signed with the client secret, carries the member id and expires in
   15 minutes; the PKCE verifier is derived from the state with the same secret.
-- **`POST /api/garmin/webhook`**: set as the Deregistration and User Permissions Change push URL in the Developer
-  Portal. Deregistration deletes the link; a permissions change is stored in `accounts.scope`. Always 200.
+- **`POST /api/garmin/webhook`**: set as the push URL for Activities (Push mode, not Ping), Deregistration and User
+  Permissions Change in the Developer Portal. Deregistration deletes the link; a permissions change is stored in
+  `accounts.scope`. Activities: runs and walks only (`/RUN|WALK|HIK/` in `activityType`) go into `garmin_activities`
+  with type, start, duration and distance; heart rate, route and everything else are dropped. Upserted by
+  `summaryId` (Garmin re-sends edited activities). Rows hang off the `accounts` link, so they go on disconnect,
+  deregistration or account deletion, and anything older than 60 days is deleted on each push.
+- **`GET /api/app/v1/garmin/activities?from=<ISO>&to=<ISO>`** (bearer, range up to 90 days) → `{ ok, activities:
+  [{ id: "garmin-<summaryId>", type, start, durationMinutes, distanceKm }] }`. The app feeds these to the same
+  tick-off check as Apple Health, so a run recorded by both ticks its session once. `400 bad_range`.
 - Account deletion (`auth/delete`) also deregisters at Garmin.
 
 Env (Railway): `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, optional `GARMIN_REDIRECT_URI` (default
 `https://filmmyrun.com/api/garmin/callback`; must match the portal exactly).
 
-Not built yet: the Activity push endpoint (runs ticking off sessions), Training API (workouts to the watch), and
-the app's Connect Garmin screen.
+Not built yet: Training API (workouts to the watch).

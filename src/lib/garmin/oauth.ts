@@ -169,3 +169,52 @@ export function permissionChanges(body: unknown): { userId: string; permissions:
     .filter((c) => typeof c?.userId === 'string' && Array.isArray(c?.permissions))
     .map((c) => ({ userId: c.userId, permissions: c.permissions.filter((p: unknown) => typeof p === 'string') }));
 }
+
+export type GarminActivity = { userId: string; summaryId: string; activityType: string; startAt: Date; durationS: number; distanceM: number | null };
+
+/** Run and walk kinds plan tick-off can use; everything else Garmin sends is ignored and never stored. */
+export const isRunOrWalk = (type: string) => /RUN|WALK|HIK/.test(type);
+
+/**
+ * Activity summaries from a push: `{ activities: [{ userId, summaryId, activityType,
+ * startTimeInSeconds, durationInSeconds, distanceInMeters }] }`. Only runs and walks;
+ * heart rate, route and the rest are dropped before they reach the database.
+ */
+export function pushedActivities(body: unknown): GarminActivity[] {
+  const list = (body as { activities?: unknown })?.activities;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((a) => {
+    const type = typeof a?.activityType === 'string' ? a.activityType.toUpperCase() : '';
+    if (typeof a?.userId !== 'string' || a.summaryId == null || !isRunOrWalk(type)) return [];
+    if (!Number.isFinite(a.startTimeInSeconds) || !Number.isFinite(a.durationInSeconds) || a.durationInSeconds <= 0) return [];
+    return [{
+      userId: a.userId,
+      summaryId: String(a.summaryId),
+      activityType: type,
+      startAt: new Date(a.startTimeInSeconds * 1000),
+      durationS: Math.round(a.durationInSeconds),
+      distanceM: Number.isFinite(a.distanceInMeters) ? a.distanceInMeters : null,
+    }];
+  });
+}
+
+/** Garmin runs older than this are deleted: plan tick-off only looks back 14 days. */
+export const KEEP_ACTIVITY_DAYS = 60;
+
+/** Stores pushed runs against their Garmin link; a run for a Garmin id nobody has linked is dropped. Returns how many were stored. */
+export async function storeActivities(acts: GarminActivity[], now = Date.now()): Promise<number> {
+  if (!acts.length) return 0;
+  const links = await prisma.accounts.findMany({ where: { provider: 'garmin', provider_account_id: { in: [...new Set(acts.map((a) => a.userId))] } }, select: { id: true, provider_account_id: true } });
+  const accountFor = new Map(links.map((l) => [l.provider_account_id, l.id]));
+  let stored = 0;
+  for (const a of acts) {
+    const account_id = accountFor.get(a.userId);
+    if (!account_id) continue;
+    const data = { account_id, activity_type: a.activityType, start_at: a.startAt, duration_s: a.durationS, distance_m: a.distanceM };
+    // Garmin re-sends a summary when it changes (an edited activity): same summaryId, newer figures.
+    await prisma.garmin_activities.upsert({ where: { summary_id: a.summaryId }, create: { summary_id: a.summaryId, ...data }, update: data });
+    stored++;
+  }
+  await prisma.garmin_activities.deleteMany({ where: { start_at: { lt: new Date(now - KEEP_ACTIVITY_DAYS * 86_400_000) } } });
+  return stored;
+}

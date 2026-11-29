@@ -8,7 +8,7 @@ datasource db {
 }
 
 model accounts {
-  id                  Int     @id @default(autoincrement())
+  id                  Int                 @id @default(autoincrement())
   user_id             Int
   type                String
   provider            String
@@ -20,7 +20,8 @@ model accounts {
   scope               String?
   id_token            String?
   session_state       String?
-  users               users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  users               users               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  garmin_activities   garmin_activities[]
 
   @@unique([provider, provider_account_id])
 }
@@ -849,4 +850,21 @@ model site_events {
 
   @@index([name, created_at])
   @@index([created_at])
+}
+
+/// Runs and walks Garmin pushes for a connected member (29 Nov 2026): only what
+/// ticking off a plan session needs. Hangs off the Garmin link in `accounts`, so
+/// disconnecting, a Garmin deregistration or account deletion removes them.
+model garmin_activities {
+  id            Int      @id @default(autoincrement())
+  account_id    Int
+  summary_id    String   @unique
+  activity_type String
+  start_at      DateTime
+  duration_s    Int
+  distance_m    Float?
+  created_at    DateTime @default(now())
+  accounts      accounts @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@index([account_id, start_at])
 }
