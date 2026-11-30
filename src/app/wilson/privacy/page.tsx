@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 export const metadata: Metadata = {
   title: 'Wilson Index: Privacy Policy',
   alternates: { canonical: 'https://filmmyrun.com/wilson/privacy' },
-  description: 'How the Wilson Index app for iPhone handles your data. Short version: it stays on your phone. Only your parkrun ID, to fetch your results, and Ask Wilson questions, if you use it, reach our servers.',
+  description: 'How the Wilson Index app for iPhone and Android handles your data. Short version: it stays on your phone. On iPhone, only your parkrun ID, to fetch your results, and Ask Wilson questions, if you use it, reach our servers. On Android, nothing does.',
 };
 
 const CONTACT = 'stephen@filmmyrun.com';
@@ -37,14 +37,14 @@ export default function WilsonPrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">Wilson Index: Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 18 November 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 30 November 2026</p>
 
               <Section title="The short version">
                 <P>
                   Wilson Index has no account, no sign-in, no analytics and no ads. Everything you put into the app stays
                   on your iPhone, with two exceptions: if you connect your parkrun ID, it is sent to our server to fetch
                   your results and isn&apos;t stored (section 3), and if you use Ask Wilson, your questions are sent to our
-                  server (section 8).
+                  server (section 8). The Android app sends nothing to our servers at all.
                 </P>
               </Section>
 
@@ -77,6 +77,11 @@ export default function WilsonPrivacyPage() {
                   writes your ID down or logs it. The app never opens parkrun&apos;s website, and sets or reads no
                   cookies. Disconnect on the You tab stops it.
                 </P>
+                <P>
+                  On Android it works differently: the app opens your results page on parkrun&apos;s website inside the
+                  app, so your ID goes straight to parkrun, not to us. parkrun&apos;s own cookies and privacy policy apply
+                  to that page. The app reads the results tables on that one page and keeps them on your phone.
+                </P>
               </Section>
 
               <Section title="4. Event data">
@@ -100,20 +105,26 @@ export default function WilsonPrivacyPage() {
                   us. They don&apos;t identify you. You can change this in the iPhone&apos;s Settings under Privacy &amp; Security,
                   Analytics &amp; Improvements.
                 </P>
+                <P>
+                  On Android, Google Play may share anonymous crash reports and app performance figures with us, if
+                  you&apos;ve allowed it on your phone. They don&apos;t identify you.
+                </P>
               </Section>
 
               <Section title="7. Supporting Wilson">
                 <P>
                   Supporting is optional. If you take the monthly support or leave a tip, Apple handles the payment
-                  through your Apple ID. We never see your name, card or Apple ID. Apple tells the app on your phone
-                  which purchases you&apos;ve made, so it can show your supporter badge, and that stays on your phone too.
+                  through your Apple ID on iPhone, and Google Play handles it through your Google account on Android.
+                  We never see your name, card or account. The store tells the app on your phone which purchases
+                  you&apos;ve made, so it can show your supporter badge, and that stays on your phone too.
                 </P>
               </Section>
 
               <Section title="8. Ask Wilson">
                 <P>
                   Ask Wilson is an optional chat where you can ask Wilson about parkrun and your results. It asks before
-                  it sends anything, and you can use the rest of the app without it.
+                  it sends anything, and you can use the rest of the app without it. On Android, Ask Wilson is written
+                  help that stays on your phone and sends nothing.
                 </P>
                 <P>
                   When you send a question, the app sends it with some facts it has worked out on your phone, such as your
