@@ -173,6 +173,16 @@ export default function BlogPageClient({
     setCurrentPage(1);
   }
 
+  // Real links, so crawlers can reach every page; clicks stay client-side.
+  function pageHref(page: number) {
+    const params = new URLSearchParams();
+    if (activeCategory !== 'all') params.set('category', activeCategory);
+    if (page > 1) params.set('page', String(page));
+    if (searchQuery.trim()) params.set('q', searchQuery);
+    const qs = params.toString();
+    return `/blog${qs ? `?${qs}` : ''}`;
+  }
+
   function handlePageChange(page: number) {
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -269,9 +279,10 @@ export default function BlogPageClient({
           {totalPages > 1 && (
             <div className="mt-12 flex justify-center">
               <nav className="flex items-center gap-2" aria-label="Blog pagination">
-                <button
-                  onClick={() => handlePageChange(safePage - 1)}
-                  disabled={safePage <= 1}
+                <a
+                  href={safePage > 1 ? pageHref(safePage - 1) : undefined}
+                  onClick={(e) => { e.preventDefault(); if (safePage > 1) handlePageChange(safePage - 1); }}
+                  aria-disabled={safePage <= 1}
                   className={cn(
                     'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
                     safePage <= 1
@@ -280,15 +291,17 @@ export default function BlogPageClient({
                   )}
                 >
                   Previous
-                </button>
+                </a>
 
                 {pageNumbers.map((p, i) =>
                   p === 'ellipsis' ? (
                     <span key={`ellipsis-${i}`} className="text-muted px-1">...</span>
                   ) : (
-                    <button
+                    <a
                       key={p}
-                      onClick={() => handlePageChange(p)}
+                      href={pageHref(p)}
+                      aria-current={p === safePage ? 'page' : undefined}
+                      onClick={(e) => { e.preventDefault(); handlePageChange(p); }}
                       className={cn(
                         'w-10 h-10 rounded-lg flex items-center justify-center text-sm font-medium transition-colors',
                         p === safePage
@@ -297,13 +310,14 @@ export default function BlogPageClient({
                       )}
                     >
                       {p}
-                    </button>
+                    </a>
                   )
                 )}
 
-                <button
-                  onClick={() => handlePageChange(safePage + 1)}
-                  disabled={safePage >= totalPages}
+                <a
+                  href={safePage < totalPages ? pageHref(safePage + 1) : undefined}
+                  onClick={(e) => { e.preventDefault(); if (safePage < totalPages) handlePageChange(safePage + 1); }}
+                  aria-disabled={safePage >= totalPages}
                   className={cn(
                     'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
                     safePage >= totalPages
@@ -312,7 +326,7 @@ export default function BlogPageClient({
                   )}
                 >
                   Next
-                </button>
+                </a>
               </nav>
             </div>
           )}

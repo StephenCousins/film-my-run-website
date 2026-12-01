@@ -124,13 +124,17 @@ function Headline({ article, chips }: { article: Article; chips: (a: Article) =>
 export default function NewsContent({
   articles,
   topicChips = false,
+  initialPage = 0,
 }: {
   articles: Article[];
+  /** Zero-based, from ?page= (page 2 = 1), so every page has its own crawlable URL. */
+  initialPage?: number;
   /** true from go-live (Task 12): the section bar runs on topic tags, fixed order, instead of on `article.source`. */
   topicChips?: boolean;
 }) {
   const [section, setSection] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(() =>
+    Math.min(Math.max(0, initialPage), Math.max(0, Math.ceil(articles.length / PER_PAGE) - 1)));
 
   const chips = (article: Article): string[] => (topicChips ? article.tags ?? [] : [article.source]);
   const counts: Record<string, number> = {};
@@ -147,8 +151,14 @@ export default function NewsContent({
   const headlines = front ? shown.slice(7, 12) : [];
   const rest = front ? shown.slice(12) : shown;
 
-  const choose = (s: string | null) => { setSection(s); setPage(0); };
-  const goTo = (p: number) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const choose = (s: string | null) => { setSection(s); setPage(0); window.history.replaceState(null, '', '/news'); };
+  const goTo = (p: number) => {
+    setPage(p);
+    // Only the unfiltered list has page URLs; a section filter stays on /news.
+    if (!section) window.history.replaceState(null, '', pageHref(p));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const pageHref = (p: number) => (p > 0 ? `/news?page=${p + 1}` : '/news');
 
   return (
     <>
@@ -204,21 +214,23 @@ export default function NewsContent({
 
               {pageCount > 1 && (
                 <nav aria-label="News pages" className="mt-12 flex items-center justify-center gap-4">
-                  <button
-                    onClick={() => goTo(page - 1)}
-                    disabled={page === 0}
-                    className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:border-brand disabled:opacity-40 disabled:pointer-events-none"
+                  <a
+                    href={page > 0 ? pageHref(page - 1) : undefined}
+                    onClick={(e) => { e.preventDefault(); if (page > 0) goTo(page - 1); }}
+                    aria-disabled={page === 0}
+                    className={cn('px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:border-brand', page === 0 && 'opacity-40 pointer-events-none')}
                   >
                     Newer
-                  </button>
+                  </a>
                   <span className="text-sm text-secondary tabular-nums">Page {page + 1} of {pageCount}</span>
-                  <button
-                    onClick={() => goTo(page + 1)}
-                    disabled={page === pageCount - 1}
-                    className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:border-brand disabled:opacity-40 disabled:pointer-events-none"
+                  <a
+                    href={page < pageCount - 1 ? pageHref(page + 1) : undefined}
+                    onClick={(e) => { e.preventDefault(); if (page < pageCount - 1) goTo(page + 1); }}
+                    aria-disabled={page === pageCount - 1}
+                    className={cn('px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:border-brand', page === pageCount - 1 && 'opacity-40 pointer-events-none')}
                   >
                     Older
-                  </button>
+                  </a>
                 </nav>
               )}
             </>

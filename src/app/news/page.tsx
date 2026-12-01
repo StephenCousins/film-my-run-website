@@ -129,7 +129,8 @@ const breadcrumbJsonLd = {
   ],
 };
 
-export default async function NewsPage() {
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const pageParam = Number.parseInt((await searchParams).page ?? '1', 10);
   const articles = await getArticles();
 
   return (
@@ -156,7 +157,7 @@ export default async function NewsPage() {
           <Link href="/runners" className="text-sm font-medium text-brand hover:underline">Runner profiles</Link>
         </header>
 
-        <NewsContent articles={articles} topicChips={NEWS_PAGE_OURS_ONLY} />
+        <NewsContent articles={articles} topicChips={NEWS_PAGE_OURS_ONLY} initialPage={Number.isFinite(pageParam) ? pageParam - 1 : 0} />
 
         {/* Newsletter CTA */}
         <section className="relative py-16 lg:py-24 overflow-hidden">
