@@ -39,6 +39,19 @@ Over the limit: `429` with `Retry-After` seconds and `{ ok: false, error: "Too m
 
 **chat/messages** (POST `{ name, email, text }`) — requires `X-FMR-Install` and `X-FMR-Pro: <JWS>` (the StoreKit transaction's `jwsRepresentation`; the server decodes the payload without verifying Apple's signature in v1 — see the design doc for the known gap and the planned follow-up). A Debug build sends `X-FMR-Pro: debug-<installID>`, accepted only when that install id is in the server's `CHAT_DEBUG_INSTALL_IDS` (comma-separated, compared case-insensitively) — how Stephen's own phone is Pro before the App Store products exist. `{ ok: true, message: { id, from, text, createdAt } }`. `403 { ok: false, error: "Pro required" }` when the Pro header fails. `400 { ok: false, error }` when `text` (1–2000 chars, trimmed), `name` (1–80) or `email` fails validation. `429 { ok: false, error: "That's five today, Stephen will get back to you." }` after 5 user messages to the same install in one UTC day (checked against the database, independent of the per-IP limit above). Side effect: emails `CHAT_ADMIN_EMAIL` via Resend with the message and a link to the admin inbox thread (reply-to is the runner's address); a send failure is logged, not returned to the caller.
 
+### Pro proof from Android (Google Play), 1 Dec 2026
+
+`X-FMR-Pro` takes three forms, all accepted wherever the docs above say "Pro proof" (chat, `auth/pro`, shop member pricing, race pacing): the iOS StoreKit JWS (verified against Apple's chain since 1 Oct 2026, offline), `debug-<installId>`, and from the Android app `gp:<productId>:<purchaseToken>` (Play tokens contain no colons). `productId` must be `com.filmmyrun.app.pro.monthly` or `.pro.annual`. The server calls the Play Developer API `purchases.subscriptionsv2.get` for package `com.filmmyrun.app` and accepts when the subscription state is ACTIVE, IN_GRACE_PERIOD or CANCELED (a cancelled one runs to its end), a line item matches the product, and its `expiryTime` is in the future; that expiry is what `auth/pro` stamps on the account. Successes are cached in memory per token for 10 minutes; failures are not cached. A Google outage fails closed (not Pro) and is logged. Code: `src/lib/chat/pro.ts` (`checkPro`).
+
+Needs `GOOGLE_PLAY_SERVICE_ACCOUNT` on Railway: the whole service-account JSON key file as one value. Without it every Android proof fails with reason `google not configured`; iOS is unaffected. One-time setup (Stephen):
+
+1. Google Cloud console, any project you own (one tied to the Play developer account is tidiest): APIs and services > Library > enable **Google Play Android Developer API**.
+2. IAM and admin > Service accounts > Create service account (e.g. `fmr-play-verify`). No Cloud roles needed.
+3. Open it > Keys > Add key > Create new key > JSON. A `.json` file downloads; treat it as a password.
+4. Play Console > Users and permissions > Invite new users > paste the service account's email (`...@<project>.iam.gserviceaccount.com`). Under App permissions add **Film My Run**, and tick **View financial data, orders, and cancellation survey responses** and **Manage orders and subscriptions**. Invite. (No Play Console "API access" linking step is needed any more.)
+5. Railway > film-my-run-website service > Variables > `GOOGLE_PLAY_SERVICE_ACCOUNT` = the full contents of the JSON file. Redeploy.
+6. Allow up to 24 hours for new permissions to reach the API; until then Google answers 401/403 and the server logs `Google Play verify failed 403`.
+
 ## Members
 
 Email-code sign-in, no password. Every route but `auth/code` and `auth/verify` needs `Authorization: Bearer <token>` (the token from `auth/verify`); a missing or dead token answers `401 { ok: false, error: "signed_out" }`.

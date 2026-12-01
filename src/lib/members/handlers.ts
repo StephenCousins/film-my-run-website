@@ -4,7 +4,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { CODES_PER_HOUR, CODE_TTL_MS, MAX_CODE_ATTEMPTS, TOKEN_TTL_MS, hashCode, makeCode, makeToken, normaliseEmail } from './codes';
-import { checkProHeader } from '@/lib/chat/pro';
+import { checkPro } from '@/lib/chat/pro';
 import { isInstallId } from '@/lib/chat/validate';
 
 /**
@@ -204,7 +204,7 @@ export async function handlePro(req: NextRequest, deps: MemberDeps & { debugIds?
   const installId = req.headers.get('X-FMR-Install');
   if (!isInstallId(installId)) return bad('bad_install', 400);
   const now = deps.now ? deps.now() : Date.now();
-  const proof = checkProHeader(req.headers.get('X-FMR-Pro'), installId, { debugIds: deps.debugIds, now });
+  const proof = await checkPro(req.headers.get('X-FMR-Pro'), installId, { debugIds: deps.debugIds, now });
   if (!proof.ok) {
     console.warn('Pro report rejected', member.id, proof.reason);
     return bad('Pro required', 403);

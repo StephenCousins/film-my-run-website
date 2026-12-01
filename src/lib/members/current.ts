@@ -2,7 +2,7 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { checkProHeader } from '@/lib/chat/pro';
+import { checkPro } from '@/lib/chat/pro';
 import { memberFromBearer, type Member } from './handlers';
 import { liveMemberDeps, toMember } from './store';
 
@@ -12,7 +12,7 @@ import { liveMemberDeps, toMember } from './store';
  */
 export async function currentMember(req: Request): Promise<{ member: Member | null; hadBearer: boolean; pro: boolean }> {
   const install = req.headers.get('X-FMR-Install') ?? '';
-  const pro = checkProHeader(req.headers.get('X-FMR-Pro'), install).ok;
+  const pro = (await checkPro(req.headers.get('X-FMR-Pro'), install)).ok;
   const hadBearer = (req.headers.get('authorization') ?? '').startsWith('Bearer ');
   if (hadBearer) return { member: await memberFromBearer(req, liveMemberDeps), hadBearer, pro };
   const session = await getServerSession(authOptions);

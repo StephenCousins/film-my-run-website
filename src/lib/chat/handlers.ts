@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkProHeader } from './pro';
+import { checkPro } from './pro';
 import { isInstallId, validateNewMessage } from './validate';
 import {
   CHAT_DAILY_LIMIT,
@@ -45,7 +45,7 @@ export async function isFmrClub(
   deps: Pick<ChatDeps, 'memberForRequest' | 'debugIds'>,
   now: number
 ): Promise<boolean> {
-  if (checkProHeader(req.headers.get('X-FMR-Pro'), installId, { debugIds: deps.debugIds, now }).ok) return true;
+  if ((await checkPro(req.headers.get('X-FMR-Pro'), installId, { debugIds: deps.debugIds, now })).ok) return true;
   if (!deps.memberForRequest) return false;
   const member = await deps.memberForRequest(req);
   return !!member?.proUntil && Date.parse(member.proUntil) > now;
