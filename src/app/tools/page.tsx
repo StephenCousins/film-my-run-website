@@ -114,31 +114,31 @@ const calculatorTools = [
     name: 'Pace Calculator',
     description: 'Convert between pace, speed, and finish time',
     icon: Calculator,
-    href: '/tools/calculators#pace',
+    href: '/tools/calculators/pace',
   },
   {
     name: 'Race Predictor',
     description: 'Times for other distances, from 2.4 million real results',
     icon: Target,
-    href: '/tools/calculators#predictor',
+    href: '/tools/calculators/predictor',
   },
   {
     name: 'VO2 Max Estimator',
     description: 'Estimate your VO2 max from a race time',
     icon: Timer,
-    href: '/tools/calculators#vo2max',
+    href: '/tools/calculators/vo2max',
   },
   {
     name: 'Training Zones',
     description: 'Calculate heart rate and pace zones',
     icon: Gauge,
-    href: '/tools/calculators#zones',
+    href: '/tools/calculators/zones',
   },
   {
     name: 'Age Grading',
     description: 'Compare performances across ages',
     icon: TrendingUp,
-    href: '/tools/calculators#age-grade',
+    href: '/tools/calculators/age-grade',
   },
 ];
 

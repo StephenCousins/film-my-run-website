@@ -79,6 +79,13 @@ const nextConfig: NextConfig = {
     return [
       // The word game launched as Word Run and was renamed Fartlex the same day (2 Oct 2026).
       { source: '/games/word-run', destination: '/games/fartlex', permanent: true },
+      // Each calculator has its own page since 1 Dec 2026; old ?calc= links (runner pages, shares) follow.
+      {
+        source: '/tools/calculators',
+        has: [{ type: 'query', key: 'calc', value: '(?<calc>pace|predictor|vo2max|age-grade|elevation|zones|nutrition)' }],
+        destination: '/tools/calculators/:calc',
+        permanent: true,
+      },
       // www -> apex. Both hosts serve the site, and while the canonical tags
       // already point search engines at the bare domain, a 301 keeps the two
       // from being crawled as separate copies.

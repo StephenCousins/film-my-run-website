@@ -274,7 +274,7 @@ export default async function RunnerPage({ params }: PageProps) {
           <section className="mt-12 grid gap-4 sm:grid-cols-3">
             {[
               { href: '/tools/runner-quiz', title: 'What kind of runner are you?', body: 'Twelve runner types. Twelve questions, two minutes.' },
-              { href: '/tools/calculators?calc=predictor', title: 'Predict your next race', body: 'Your time for any distance, from 2.4 million real results.' },
+              { href: '/tools/calculators/predictor', title: 'Predict your next race', body: 'Your time for any distance, from 2.4 million real results.' },
               { href: '/films', title: 'Watch the races', body: 'Film My Run race films, start line to finish.' },
             ].map((c) => (
               <Link key={c.href} href={c.href} className="block rounded-xl border border-border p-5 hover:border-[#f88c00] group">

@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
+import { shopItems } from '@/lib/shop';
 
 // Built at request time, not build time. The database isn't reachable from the
 // build container, so a statically generated sitemap silently lost every blog
@@ -31,10 +32,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { route: '/games/runguessr', changeFrequency: 'daily', priority: 0.7 },
     { route: '/games/fartlex', changeFrequency: 'daily', priority: 0.7 },
     { route: '/tools/calculators', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/pace', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/predictor', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/vo2max', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/age-grade', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/elevation', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/zones', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/calculators/nutrition', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/tools/parkrun', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/tools/race-map', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/tools/route-comparison', changeFrequency: 'monthly', priority: 0.7 },
     { route: '/tools/how-fast-am-i', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/runner-quiz', changeFrequency: 'monthly', priority: 0.7 },
+    { route: '/tools/shoe-finder', changeFrequency: 'weekly', priority: 0.7 },
+    { route: '/tools/stone-tracker', changeFrequency: 'monthly', priority: 0.6 },
+    ...shopItems.map((i) => ({ route: `/shop/${i.slug}`, changeFrequency: 'weekly' as const, priority: 0.6 })),
     { route: '/discounts', changeFrequency: 'weekly', priority: 0.6 },
     { route: '/live', changeFrequency: 'weekly', priority: 0.6 },
     { route: '/news', changeFrequency: 'weekly', priority: 0.6 },
