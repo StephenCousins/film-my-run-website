@@ -2,6 +2,27 @@
 
 Dated status entries moved out of CLAUDE.md. Newest first.
 
+## 1 Dec 2026: SEO audit fixes and runner bio rewrite (finished; Stephen: leave as is)
+
+- **Audit.** Claude SEO plugin audit (`~/Developer/seo-audits/filmmyrun.com-audit/`, ACTION-PLAN.md) scored 64/100.
+  Search Console (90 days to 29 Nov): 228k impressions, 1.24k clicks, average position 8.8; runner pages carry
+  most impressions, famous runners at position 8-10 with almost no clicks.
+- **Shipped and checked live:** robots.txt no longer blocks `/_next/` (cd02adb); blog page numbers are real links
+  and `/news?page=N` works (1ab2ee8); `/blog/rss.xml` exists (784678a); each calculator has its own URL under
+  `/tools/calculators/<id>`, old `?calc=` links 308 there, sitemap gains them plus 67 shop products and the quiz,
+  shoe finder and StoneTracker (be1822e); runner titles lead with the first listed win ("Pam Reed: Badwater 135
+  winner, results", never a count; 334 of 564) and descriptions end on a sentence (77b1009).
+- **Runner bios rewritten** to stop repeating themselves (6f909f5, 209b61e): 441 of 564 reworded in session (no
+  API spend), every number checked against the old bio, Jacob Adkin's dropped fact restored by hand. No bio states
+  the UTMB Index any more (the fact box shows it live; prose went stale). `bioStyleProblems` in
+  `src/lib/runners/checks.ts` now blocks any UTMB Index mention, more than one "He/She won" opener, more than two
+  "At the" and the "<nationality> runner who races for" opening, for new, automatic and monthly-revised bios.
+  `scripts/runners-rebio.ts` rewords bios in place (bio only, same checks, `--dry-run`).
+- **Left as is (Stephen):** Madalina Florea's bio (every rewrite failed the fact check); 15 bios with three or more
+  "At the" openers. Backups of every old bio: `runners-work/rebio/` (git-ignored).
+- **Not changed:** pages that don't exist still return 200 with noindex (root `loading.tsx`); fixing means
+  restructuring loading, not worth it while noindex holds.
+
 ## 26 Nov 2026: social posts, one a day
 
 - Stephen saw the test posts and asked for **at most one post a day**, and no worry when there's no suitable story.
