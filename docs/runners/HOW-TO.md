@@ -31,6 +31,10 @@ Fill these into the work file:
 - `bio`: 3 to 5 plain paragraphs.
   - News-desk voice, third person, British English. Sentences average about 16 words, none over about 30. Pick the highlights, not every result.
   - No em dashes, no semicolons.
+  - Never mention the UTMB Index: the page shows it live, so a number in the text goes stale.
+  - Vary sentence openings. At most one sentence starts "He won"/"She won" (the save check refuses more). Avoid stock openings like "In 2025 he", "He also won", "She has also".
+  - Don't open with "<name> is a <nationality> trail runner who races for <sponsor>" (also refused). Open on what makes them distinctive.
+  - Bios written before 1 Dec 2026 were reworded in place for these rules with `scripts/runners-rebio.ts` (bio only, facts unchanged).
   - Every fact from `texts`, nothing from memory. Check the sources are about the same person: namesakes are common (a Wikipedia "Hannah Allgood" was an 18th-century cookery writer).
   - No 10-word run copied from a source.
   - Living people (Stephen's rules, 27 Sep 2026):

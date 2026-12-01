@@ -11,7 +11,7 @@ const file = (name: string, picture: string | null = null, photoCandidates: Runn
   texts: [{ source: { name: 'UTMB', url: 'https://utmb.world/en/runner/1.x' }, text: `${name}. General UTMB Index: 800. 2025: Lakeland 100, 1st woman.` }],
   results: [{ race: 'Lakeland 100', year: 2025, distance: '169 km', time: '28:10:00', position: '1st woman', source: 'UTMB' }], photoCandidates,
 });
-const bio = ['She is a British trail runner.', 'She won the Lakeland 100 in 2025.', 'Her UTMB Index is 800.'];
+const bio = ['She is a British trail runner.', 'She won the Lakeland 100 in 2025.', 'She set the course record.'];
 
 function deps(over: object = {}) {
   return {
@@ -98,10 +98,10 @@ describe('automatic runner pages', () => {
     expect(broke.log).toEqual([{ name: 'E Five', reason: 'monthly ceiling' }]);
   });
   it('an unsupported fact is edited out; still unsupported after every round, it is marked, not published bare', async () => {
-    const check = vi.fn().mockResolvedValueOnce({ unsupported: ['Her UTMB Index is 800'], costUsd: 0 }).mockResolvedValue({ unsupported: [], costUsd: 0 });
+    const check = vi.fn().mockResolvedValueOnce({ unsupported: ['She set the course record'], costUsd: 0 }).mockResolvedValue({ unsupported: [], costUsd: 0 });
     const d = deps({ check });
     await autoProfiles(['Jasmin Paris'], 10, d);
-    expect(d.edit).toHaveBeenCalledWith(expect.anything(), bio, { unsupported: ['Her UTMB Index is 800'] });
+    expect(d.edit).toHaveBeenCalledWith(expect.anything(), bio, { unsupported: ['She set the course record'] });
     expect(d.save).toHaveBeenCalledTimes(1);
   });
   it('a writer that returns nothing: no page, with the reason', async () => {
@@ -121,8 +121,8 @@ describe('automatic runner pages', () => {
   });
 
   it('still unhappy in the last round: edited with an asterisk and published with the unverified note', async () => {
-    const markedBio = ['She is a British trail runner.', 'She won the Lakeland 100 in 2025.', 'Her UTMB Index is 800.*'];
-    const check = vi.fn(async () => ({ unsupported: ['Her UTMB Index is 800'], costUsd: 0 }));
+    const markedBio = ['She is a British trail runner.', 'She won the Lakeland 100 in 2025.', 'She set the course record.*'];
+    const check = vi.fn(async () => ({ unsupported: ['She set the course record'], costUsd: 0 }));
     const edit = vi.fn(async (_f: RunnerFile, b: string[], fix: { mark?: string[] }) => (fix.mark ? { bio: markedBio, costUsd: 0.02 } : { bio: b, costUsd: 0.02 }));
     const d = deps({ check, edit });
     const out = await autoProfiles(['Jasmin Paris'], 10, d);
@@ -134,11 +134,11 @@ describe('automatic runner pages', () => {
 
   it('still unhappy in the last round and the marked draft still breaks a rule: not published', async () => {
     const brokenMarkedBio = ['She is a British trail runner.', 'She won the Lakeland 100 in 2025.']; // 2 paragraphs: still breaks the 3-5 rule
-    const check = vi.fn(async () => ({ unsupported: ['Her UTMB Index is 800'], costUsd: 0 }));
+    const check = vi.fn(async () => ({ unsupported: ['She set the course record'], costUsd: 0 }));
     const edit = vi.fn(async (_f: RunnerFile, b: string[], fix: { mark?: string[] }) => (fix.mark ? { bio: brokenMarkedBio, costUsd: 0.02 } : { bio: b, costUsd: 0.02 }));
     const d = deps({ check, edit });
     const out = await autoProfiles(['Jasmin Paris'], 10, d);
-    expect(out.log).toEqual([{ name: 'Jasmin Paris', reason: 'unsupported: Her UTMB Index is 800' }]);
+    expect(out.log).toEqual([{ name: 'Jasmin Paris', reason: 'unsupported: She set the course record' }]);
     expect(d.save).not.toHaveBeenCalled();
   });
 

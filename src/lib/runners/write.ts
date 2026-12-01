@@ -10,7 +10,10 @@ const RULES = `A short profile of a runner for the Film My Run runners pages: 3 
 - Who they are and what they run, then their biggest results with times and places, then what they are doing now (or, for a runner from the past, what they are remembered for).
 - Only facts in the sources below. Nothing from your own knowledge, however well known.
 - Living people: nothing about health, family or private life beyond what the runner has made public. Doping only where an official body (AIU, USADA, UKAD, WADA, a national federation) has ruled; say who ruled and what. A death only as a source reports it.
-- No title, no headings, no lists: paragraphs only.`;
+- No title, no headings, no lists: paragraphs only.
+- Never mention the UTMB Index: the page shows it live, so a number in the text goes out of date.
+- Vary how sentences open. At most one sentence starts "He won" or "She won". Avoid stock openings such as "In 2025 he", "He also won", "She has also".
+- Don't open with "<name> is a <nationality> trail runner who races for <sponsor>". Open on what makes this runner distinctive.`;
 
 const sources = (f: RunnerFile) => f.texts.map((t, n) => `SOURCE ${n + 1} (${t.source.name}, ${t.source.url}):\n${t.text.slice(0, 12000)}`).join('\n\n');
 

@@ -22,6 +22,12 @@ describe('the save checks', () => {
     expect(profileProblems(base({ bio: ['a', 'b', 'c', 'd', 'e', 'f'] }))).toContain('6 paragraphs (3-5)');
     expect(profileProblems(base({ bio: ['A — b.', 'Two.', 'Three.'] }))).toContain('em dash');
   });
+  it('no UTMB Index, one "won" opening at most, no "runner who races for" opening', () => {
+    expect(profileProblems(base({ bio: ['Ann Trason holds a UTMB Index of 700.', 'Two.', 'Three.'] }))).toContain('mentions the UTMB Index: leave it out, the page shows it live');
+    expect(profileProblems(base({ bio: ['Ann Trason ran.', 'She won it twice. She won it again.', 'Three.'] }))).toContain('2 sentences open "He/She won": at most one, vary the openings');
+    expect(profileProblems(base({ bio: ['Ann Trason is an American trail runner who races for HOKA.', 'Two.', 'Three.'] }))[0]).toMatch(/runner who races for/);
+    expect(profileProblems(base({ bio: ['Ann Trason ran.', 'She won it twice.', 'Three.', '* She holds a UTMB Index of 700.'] }))).toEqual([]);
+  });
   it('a near-copy of a source is refused', () => {
     expect(profileProblems(base({ bio: ['Ann Trason won the Western States Endurance Run fourteen times between 1989 and 2003.', 'Two.', 'Three.'] }))).toContain('near-copy of a source');
   });
