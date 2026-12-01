@@ -58,9 +58,40 @@ export function bornLine(birthYear: number | null, era: string, now = new Date()
 }
 
 /** The title says what people search for: "Ruth Croft age", "... results", "... UTMB Index". */
-export function runnerTitle(name: string, birthYear: number | null, utmbIndex: number | null): string {
+/**
+ * The runner's first listed win, as a search snippet: "Badwater 135 winner",
+ * "Comrades Marathon women's winner". Best finishes are a curated selection, so
+ * never a count ("3-time winner" could understate). Null with no win listed.
+ */
+export function headlineWin(finishes: Pick<BestFinish, 'race' | 'position'>[]): string | null {
+  for (const f of finishes) {
+    const p = (f.position ?? '').trim().toLowerCase();
+    if (!/^(1st|first|winner|won)\b/.test(p)) continue;
+    const race = f.race.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    const who = /\b(woman|women|female)\b/.test(p) ? "women's " : /\b(man|men|male)\b/.test(p) ? "men's " : '';
+    return `${race} ${who}winner`;
+  }
+  return null;
+}
+
+const TITLE_MAX = 60; // before the " | Film My Run" suffix the layout adds
+
+export function runnerTitle(name: string, birthYear: number | null, utmbIndex: number | null, finishes: Pick<BestFinish, 'race' | 'position'>[] = []): string {
+  const win = headlineWin(finishes);
+  if (win) {
+    for (const t of [`${name}: ${win}, ${birthYear ? 'age and results' : 'results'}`, `${name}: ${win}`]) if (t.length <= TITLE_MAX) return t;
+  }
   const parts = [birthYear ? 'age' : null, 'results', utmbIndex !== null ? 'UTMB Index' : 'profile'].filter(Boolean) as string[];
   return `${name}: ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** Cut a meta description at the last full sentence that fits, else at a word, with an ellipsis. */
+export function snippet(text: string, max = 155): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = cut.lastIndexOf('. ');
+  if (end >= max * 0.5) return cut.slice(0, end + 1);
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:]$/, '') + '…';
 }
 
 /** Race names compare without case, punctuation or a trailing distance ("UTMB 100" is "UTMB"). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flagEmoji } from './flag';
-import { bornLine, filmsForFinishes, lastNameWord, personJsonLd, raceKey, runnerTitle, similarRunners, youtubeId } from './present';
+import { bornLine, filmsForFinishes, headlineWin, lastNameWord, personJsonLd, raceKey, runnerTitle, similarRunners, snippet, youtubeId } from './present';
 
 describe('page helpers', () => {
   it('a flag from an ISO code, nothing without one', () => {
@@ -27,6 +27,23 @@ describe('page helpers', () => {
   it('the title names age only when known, UTMB Index only when there is one', () => {
     expect(runnerTitle('Ruth Croft', 1989, 900)).toBe('Ruth Croft: age, results and UTMB Index');
     expect(runnerTitle('Ron Hill', null, null)).toBe('Ron Hill: results and profile');
+  });
+  it('the title leads with the first listed win, never a count, and falls back when too long', () => {
+    expect(headlineWin([{ race: 'IAU 24h', position: '6th' }, { race: 'Badwater 135', position: '1st overall' }])).toBe('Badwater 135 winner');
+    expect(headlineWin([{ race: 'Comrades Marathon', position: '1st woman' }])).toBe("Comrades Marathon women's winner");
+    expect(headlineWin([{ race: 'Backyard Ultra World Team Championships (Belgium)', position: '1st' }])).toBe('Backyard Ultra World Team Championships winner');
+    expect(headlineWin([{ race: 'X', position: 'World record, shared' }, { race: 'Y', position: null }])).toBeNull();
+    expect(runnerTitle('Pam Reed', null, null, [{ race: 'Badwater 135', position: '1st overall' }])).toBe('Pam Reed: Badwater 135 winner, results');
+    expect(runnerTitle('Ruth Croft', 1989, 900, [{ race: 'Western States', position: '1st woman' }])).toBe("Ruth Croft: Western States women's winner, age and results");
+    expect(runnerTitle('Ivo Steyaert', 1990, null, [{ race: 'Backyard Ultra World Team Championships Extra Long', position: '1st' }])).toBe('Ivo Steyaert: age, results and profile');
+  });
+  it('a description ends on a full sentence, or a word with an ellipsis', () => {
+    expect(snippet('Short.')).toBe('Short.');
+    const first = 'A first sentence long enough to be worth keeping as the whole description of this runner here.';
+    expect(snippet(`${first} ${'x'.repeat(200)}`)).toBe(first);
+    const s = snippet('word '.repeat(60));
+    expect(s.endsWith('word…')).toBe(true);
+    expect(s.length).toBeLessThanOrEqual(156);
   });
   it('Person JSON-LD carries the birth year', () => {
     expect(personJsonLd({ name: 'A B', slug: 'a-b', nationality: null, birthYear: 1989, photos: [], bioText: '', sameAs: [] })).toMatchObject({ birthDate: '1989' });

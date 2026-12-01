@@ -7,7 +7,7 @@ import Footer from '@/components/layout/Footer';
 import { prisma } from '@/lib/db';
 import { sanitizeContent } from '@/lib/sanitize';
 import { flagEmoji } from '@/lib/runners/flag';
-import { bornLine, filmsForFinishes, personJsonLd, runnerTitle, similarRunners, storiesAbout, youtubeId } from '@/lib/runners/present';
+import { bornLine, filmsForFinishes, personJsonLd, runnerTitle, similarRunners, snippet, storiesAbout, youtubeId } from '@/lib/runners/present';
 import NewsletterForm from '@/components/newsletter/NewsletterForm';
 import RunnerShopTee from '@/components/shop/RunnerShopTee';
 import type { BestFinish, RunnerPhoto, RunnerSource } from '@/lib/runners/types';
@@ -58,10 +58,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // Facts first: they answer the search ("how old is", "nationality") right in the snippet.
   const facts = [country(r.nationality), bornLine(r.birthYear, r.era)?.replace(/^Born \d+ \((.*)\)$/, '$1').replace(/^Born/, 'born'), r.utmbIndex !== null ? `UTMB Index ${r.utmbIndex}` : null].filter(Boolean).join(', ');
   const bioText = r.bio.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const description = (facts ? `${r.name} (${facts}). ${bioText}` : bioText).slice(0, 155);
+  const description = snippet(facts ? `${r.name} (${facts}). ${bioText}` : bioText);
   const image = (r.photos.find((p) => p.kind === 'portrait') ?? r.photos[0])?.url;
   return {
-    title: runnerTitle(r.name, r.era === 'historic' ? null : r.birthYear, r.utmbIndex), // no "age" for legends: some have died
+    title: runnerTitle(r.name, r.era === 'historic' ? null : r.birthYear, r.utmbIndex, r.bestFinishes), // no "age" for legends: some have died
     description,
     alternates: { canonical: `https://filmmyrun.com/runners/${r.slug}` },
     openGraph: { title: r.name, description, type: 'profile', images: image ? [image] : [] },
