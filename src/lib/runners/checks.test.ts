@@ -28,6 +28,10 @@ describe('the save checks', () => {
     expect(profileProblems(base({ bio: ['Ann Trason is an American trail runner who races for HOKA.', 'Two.', 'Three.'] }))[0]).toMatch(/runner who races for/);
     expect(profileProblems(base({ bio: ['Ann Trason ran.', 'She won it twice.', 'Three.', '* She holds a UTMB Index of 700.'] }))).toEqual([]);
   });
+  it('any wording of the UTMB Index is refused', () => {
+    for (const s of ['His UTMB Index stands at 638.', 'Her general UTMB Index stands at 526.', 'He does not currently hold a UTMB Index.', 'Her UTMB general index stands at 767.', 'A namesake is listed with UTMB as a US athlete with no current UTMB Index.'])
+      expect(profileProblems(base({ bio: ['Ann Trason ran.', s, 'Three.'] }))).toContain('mentions the UTMB Index: leave it out, the page shows it live');
+  });
   it('a near-copy of a source is refused', () => {
     expect(profileProblems(base({ bio: ['Ann Trason won the Western States Endurance Run fourteen times between 1989 and 2003.', 'Two.', 'Three.'] }))).toContain('near-copy of a source');
   });

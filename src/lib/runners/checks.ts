@@ -23,7 +23,7 @@ export function bioStyleProblems(paragraphs: string[]): string[] {
   const problems: string[] = [];
   const body = paragraphs.map((p) => p.trim()).filter((p) => p && !p.startsWith('* '));
   const all = body.join('\n');
-  if (/\bUTMB (general |performance )?index\b/i.test(all)) problems.push('mentions the UTMB Index: leave it out, the page shows it live');
+  if (/\bUTMB\b[^.]{0,25}?\bindex\b/i.test(all)) problems.push('mentions the UTMB Index: leave it out, the page shows it live');
   const won = body.flatMap((p) => p.split(/(?<=[.!?])\s+/)).filter((s) => /^(He|She|They) won\b/.test(s)).length;
   if (won > 1) problems.push(`${won} sentences open "He/She won": at most one, vary the openings`);
   if (/^[^.]{0,80}\brunner who races for\b/i.test(body[0] ?? '')) problems.push('opens with the "<nationality> runner who races for <sponsor>" formula: open on what makes them distinctive');
