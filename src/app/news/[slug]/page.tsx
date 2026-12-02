@@ -188,7 +188,9 @@ export default async function NewsStoryPage({ params }: PageProps) {
                 src={story.imageUrl}
                 alt={story.title}
                 fill
-                className="object-cover object-top"
+                // The wide desktop hero shows only a strip of the photo and the title covers its
+                // lower half; top-aligned, faces in mid-frame sat behind the title (2 Dec 2026).
+                className="object-cover object-[center_35%]"
                 priority
               />
             ) : (
