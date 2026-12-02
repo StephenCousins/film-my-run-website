@@ -29,7 +29,7 @@ export const books: Book[] = [
     blurb:
       "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
     formats: [
-      { format: 'Paperback', asin: '', price: '£9.99' }, // in KDP review 2 Dec 2026; add the ASIN when it goes live
+      { format: 'Paperback', asin: 'B0HTJXRR1V', price: '£9.99' },
       { format: 'Hardcover', asin: 'B0HT62YQ9J', price: '£16.99' },
       { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£4.99' },
     ],
