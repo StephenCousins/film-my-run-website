@@ -180,29 +180,29 @@ export default async function NewsStoryPage({ params }: PageProps) {
       <Header />
 
       <main className="pt-20 lg:pt-24">
-        {/* Hero */}
-        <section className="relative">
-          <div className="relative h-[40vh] lg:h-[50vh] bg-surface">
-            {story.imageUrl ? (
-              <Image
-                src={story.imageUrl}
-                alt={story.title}
-                fill
-                // The wide desktop hero shows only a strip of the photo and the title covers its
-                // lower half; top-aligned, faces in mid-frame sat behind the title (2 Dec 2026).
-                className="object-cover object-[center_35%]"
-                priority
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-9xl opacity-20">📰</span>
-              </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[rgb(var(--color-background))] via-black/50 to-black/70" />
-          </div>
+        {/* Hero: the whole photo, uncropped, with the title below (Stephen, 2 Dec 2026). The old
+            wide strip with the title over it hid any subject in the lower half of the frame. */}
+        <section>
+          {story.imageUrl && (
+            <div className="container">
+              {/* The credit is stamped on the photo itself (news/image.ts), so no caption line. */}
+              <figure className="max-w-4xl">
+                <div className="relative aspect-video overflow-hidden rounded-xl bg-surface">
+                  <Image
+                    src={story.imageUrl}
+                    alt={story.title}
+                    fill
+                    sizes="(min-width: 1024px) 896px, 100vw"
+                    className="object-cover"
+                    priority
+                  />
+                </div>
+              </figure>
+            </div>
+          )}
 
-          {/* Title overlay */}
-          <div className="container relative -mt-32 lg:-mt-40 z-10">
+          {/* Title */}
+          <div className="container mt-8">
             <div className="max-w-3xl">
               {/* Breadcrumb */}
               <nav className="flex items-center gap-2 text-sm text-muted mb-4">
@@ -231,13 +231,6 @@ export default async function NewsStoryPage({ params }: PageProps) {
             </div>
           </div>
         </section>
-
-        {/* Photo credit */}
-        {story.photoCredit && (
-          <div className="container">
-            <p className="text-xs text-muted text-right mt-2">{story.photoCredit}</p>
-          </div>
-        )}
 
         {/* Content */}
         <section className="py-12 lg:py-16 bg-background">
