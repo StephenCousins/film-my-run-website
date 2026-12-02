@@ -11,4 +11,16 @@ describe('appShopCatalogue', () => {
     expect(c.items.find((i) => i.slug === c.featured[0])?.category).toBe('vests');
     expect(FEATURED[0]).toBe(c.featured[0]);
   });
+
+  it('lists books with print formats only, each linking to Amazon UK', () => {
+    const { books } = appShopCatalogue();
+    expect(books.length).toBeGreaterThan(0);
+    for (const b of books) {
+      expect(b.formats.length).toBeGreaterThan(0);
+      for (const f of b.formats) {
+        expect(f.format).not.toBe('Kindle');
+        expect(f.url).toMatch(/^https:\/\/www\.amazon\.co\.uk\/dp\/[A-Z0-9]{10}/);
+      }
+    }
+  });
 });

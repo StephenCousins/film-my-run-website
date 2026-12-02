@@ -5,10 +5,31 @@
  */
 import { shopItems, shopCategories } from '@/lib/shop';
 import catalog from '../../../data/shop-catalog.json';
+import { books, amazonUrl } from '@/lib/books';
 
 export const FEATURED = ['running-vest-side-stripes', 'running-vest-shoulder-stripe'];
 
 export function appShopCatalogue() {
   const featured = FEATURED.filter((slug) => shopItems.some((i) => i.slug === slug));
-  return { generatedAt: (catalog as { generatedAt: string }).generatedAt, categories: shopCategories, items: shopItems, featured };
+  return { generatedAt: (catalog as { generatedAt: string }).generatedAt, categories: shopCategories, items: shopItems, featured, books: appBooks() };
+}
+
+/**
+ * Stephen's books for the apps' Shop tab, each opening Amazon UK in the browser.
+ * Print formats only: an app link to buy a Kindle ebook outside Apple/Google billing
+ * risks App Review (3.1.1), and It's Only 100 Miles is an in-app purchase on iOS.
+ */
+export function appBooks() {
+  return books
+    .map((b) => ({
+      slug: b.slug,
+      title: b.title,
+      subtitle: b.subtitle,
+      cover: b.cover,
+      blurb: b.blurb,
+      formats: b.formats
+        .filter((f) => f.asin && f.format !== 'Kindle')
+        .map((f) => ({ format: f.format, price: f.price, url: amazonUrl(f.asin, 'uk') })),
+    }))
+    .filter((b) => b.formats.length);
 }

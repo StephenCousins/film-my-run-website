@@ -134,3 +134,7 @@ Env (Railway): `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, optional `GARMIN_REDI
   fastSecPerKm?, slowSecPerKm? }` or `{ repeat, steps: [...] }` (checked with zod in `src/lib/garmin/workouts.ts`).
   `replaceWorkoutId` (the id a previous send returned) is deleted first, so a resend never leaves two. Errors:
   `400 bad_workout`, `409 garmin_not_connected`, `502 garmin_failed`, `503 garmin_unavailable`.
+
+## Shop catalogue: books (2 Dec 2026)
+
+`GET /api/app/v1/shop` also returns `books`: `[{ slug, title, subtitle, cover, blurb, formats: [{ format, price, url }] }]`, paperback and hardcover only (no Kindle: App Review 3.1.1, and It's Only 100 Miles is an iOS in-app purchase). `url` is the Amazon UK product page with the Associates tag; the apps open it in the browser. Source: `src/lib/books.ts`. Older app builds ignore the field.
