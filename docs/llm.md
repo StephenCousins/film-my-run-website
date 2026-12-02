@@ -18,6 +18,7 @@ and `completeJsonClaudeFirst()` for the news pipeline, and `searchWeb()`.
 | News writing and fact-check, runner bios (`completeJson` on `WRITE_MODEL`/`CHECK_MODEL`) | Claude Code `claude -p --model opus` (free on the subscription) | Claude API key, Opus 5.5 | OpenRouter, `anthropic/claude-opus-5.5` |
 | Social post copy (`writeSocialCopy`, `src/lib/social/copy.ts`, docs/social-posts.md) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `WRITE_MODEL` |
 | Extra-coverage search (`searchWeb`, `moreCoverage`) | Claude API key, Haiku 5.5 with Anthropic's `web_search` tool | OpenRouter web plugin on `SORT_MODEL` | none: the story goes ahead on its own sources |
+| News web sweep (`sweepTheWeb`, every daily run, 2 Dec 2026) | Claude API key, same search, 5 queries in English, Spanish, French and Italian (~14p a run) | none (`claudeOnly`) | skipped: the run uses the feeds alone |
 
 - **"Not set" includes empty.** GitHub passes a missing secret as an empty
   string, so a missing, empty or blank `ANTHROPIC_CREDIT_API_KEY` counts as no

@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { prisma } from '@/lib/db';
 import { feedHtmlByLink, fetchAndStoreArticles, SOURCE_PLACEHOLDERS } from '@/lib/rss-fetcher';
 import { NEWS_CONFIG } from './config';
+import { sweepTheWeb } from './sweep';
 import type { Candidate } from './types';
 
 const PLACEHOLDER_IMAGE_URLS = new Set(Object.values(SOURCE_PLACEHOLDERS));
@@ -80,6 +81,7 @@ export async function fetchHtml(url: string): Promise<string | null> {
 /** Refresh the feeds, then every item of the last 14 days not yet looked at, with its page read. */
 export async function gatherCandidates(now: Date): Promise<Candidate[]> {
   await fetchAndStoreArticles();
+  await sweepTheWeb(now);
   const since = new Date(now.getTime() - NEWS_CONFIG.windowDays * 86_400_000);
   const seen = new Set((await prisma.news_items.findMany({ select: { article_id: true } })).map((r) => r.article_id));
   const articles = await prisma.articles.findMany({ where: { pub_date: { gte: since } }, orderBy: { pub_date: 'desc' } });

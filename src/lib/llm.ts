@@ -607,6 +607,8 @@ export interface SearchOptions {
   blockedDomains?: readonly string[];
   /** The OpenRouter backup's model. */
   openRouterModel: string;
+  /** No OpenRouter backup: the news sweep runs on the Claude credit or not at all. */
+  claudeOnly?: boolean;
 }
 export interface SearchResult { urls: string[]; costUsd: number; via: 'claude-web' | 'openrouter-web' }
 
@@ -640,6 +642,7 @@ export async function searchWeb(query: string, opts: SearchOptions): Promise<Sea
       tried.push(`Claude web search: ${shortError(e)}`);
     }
   }
+  if (opts.claudeOnly) throw new Error(`Claude web search unavailable. ${tried.join('; ')}`);
   try {
     return await searchViaOpenRouter(query, maxResults, opts.openRouterModel);
   } catch (e) {
