@@ -11,6 +11,8 @@ Routes the Film My Run iPhone app calls. Added 11 September 2026 (milestone M5-W
 | GET | `/api/app/v1/shoes?terrain=&category=&brand=&sort=&minDrop=&maxDrop=&search=` | `/api/shoes?withReviews=1` | 60 | 1 h |
 | GET | `/api/app/v1/partner-offers` | new | 60 | 1 h |
 | GET | `/api/app/v1/latest-video` | new | 60 | 1 h |
+| GET | `/api/app/v1/promo` | new | 60 | 15 min |
+| POST | `/api/app/v1/newsletter` `{ email }` | `/api/newsletter/subscribe` | 10 | none |
 | GET | `/api/app/v1/chat/thread` | new | 30 | none |
 | POST | `/api/app/v1/chat/messages` `{ name, email, text }` | new | 6 | none |
 | POST | `/api/app/v1/auth/code` `{ email }` | new | 20 | none |
@@ -32,6 +34,8 @@ Over the limit: `429` with `Retry-After` seconds and `{ ok: false, error: "Too m
 **shoes** — see `docs/shoe-finder.md` for the discovery/publish/image pipeline behind this catalogue. `{ shoes: [{ id, brand, model, slug, terrain, category, dropMm, weightG, stackHeightMm, priceGbp, releaseYear, description, imageUrl, buyUrl, avgScore, reviewCount, userAvgScore, userRatingCount, lastReviewed, supersededBySlug, reviews: [{ source, sourceName, sourceUrl, expertScore, userScore, userCount, summary }] }], meta: { brands[], categories[], total, labels: { categories, sources, terrains } } }`. The alias always calls the site route with `withReviews=1` and `includeSuperseded=1`, so `reviews` is present and superseded shoes (an older version whose successor has published; `supersededBySlug` names the successor) stay in the list — the app has no query for them and a runner still wearing the old version must still find it. `myRating` was removed on 13 September 2026 (it was always `null` for the app, which sends no session). The public `/api/shoes` omits `reviews` unless asked and hides superseded shoes unless `includeSuperseded=1`; per-shoe reviews are also at `/api/shoes/[slug]`, and a signed-in user's own ratings at `/api/shoes/my-ratings` (`{ ratings: { [shoeId]: number } }`). `sourceName` (25 Oct 2026) is what to show for the source: the site name, or the host for `other` ("rtings.com"). "Top rated" (`sort=score`, the default) and `sort=user_rating` rank by `(n·avg + 5·C) / (n + 5)`, C the catalogue mean of rated shoes, as the app does.
 
 **partner-offers** — `{ offers: [{ id, partner, title, body, url, logoUrl, startsAt, endsAt }] }`, filtered to today's date. Edit `content/app/partner-offers.json` and push.
+
+**promo** (2 Dec 2026) — `{ promo: { id, kind: "link" | "newsletter", title, body, imageUrl, button, url, startsAt, endsAt } | null }`: the app's pop-up advert, the first entry in `content/app/promos.json` whose dates include today. Edit that file and push. The app shows each `id` once per phone, so a new promo needs a new id. `link` opens `url` (a `filmmyrun://` link goes to that screen in the app, anything else opens in the in-app browser); `newsletter` shows an email field that posts to `/api/app/v1/newsletter`. Never sell the ultra guide or FMR Club through a `link` promo to the web (App Review 3.1.1): point those at their `filmmyrun://` screen.
 
 **latest-video** — `{ video: { id, title, publishedAt, thumbnailUrl, url } }` from the channel's public Atom feed (no API key). `503` if the feed is down.
 

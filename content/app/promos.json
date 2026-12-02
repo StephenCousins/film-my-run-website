@@ -1,0 +1,4 @@
+{
+  "_comment": "The app's pop-up (docs/app-api.md, promo). The first promo whose dates include today is shown, once per phone per id: give each new promo a new id. kind is \"link\" (button opens url: shop, Amazon, YouTube, or a filmmyrun:// link inside the app) or \"newsletter\" (email field; url is ignored). Dates are YYYY-MM-DD inclusive. imageUrl is optional (full R2 URL). Edit here and push; the site deploys.",
+  "promos": []
+}

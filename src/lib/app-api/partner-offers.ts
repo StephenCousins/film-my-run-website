@@ -16,7 +16,7 @@ export interface PartnerOffer {
   endsAt: string;
 }
 
-export function activeOffers(offers: PartnerOffer[], today = new Date()): PartnerOffer[] {
+export function activeOffers<T extends { startsAt: string; endsAt: string }>(offers: T[], today = new Date()): T[] {
   const day = today.toISOString().slice(0, 10);
   return offers.filter((o) => o.startsAt <= day && day <= o.endsAt);
 }

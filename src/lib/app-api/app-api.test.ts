@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { checkRateLimit, resetRateLimits } from './rate-limit';
 import { parseLatestVideo } from './latest-video';
 import { activeOffers } from './partner-offers';
+import { currentPromo } from './promos';
 
 describe('rate limit', () => {
   beforeEach(() => resetRateLimits());
@@ -70,5 +71,17 @@ describe('partner offers', () => {
       today
     );
     expect(kept.map((o) => o.id)).toEqual(['now', 'edge']);
+  });
+});
+
+describe('promo', () => {
+  const promo = (id: string, startsAt: string, endsAt: string) => ({
+    id, kind: 'link' as const, title: 't', body: 'b', imageUrl: null, button: 'Go', url: 'https://x', startsAt, endsAt,
+  });
+
+  it('returns the first promo running today, or null', () => {
+    const today = new Date('2026-12-05T12:00:00Z');
+    expect(currentPromo([promo('old', '2026-11-01', '2026-11-30'), promo('a', '2026-12-01', '2026-12-24'), promo('b', '2026-12-05', '2026-12-05')], today)?.id).toBe('a');
+    expect(currentPromo([promo('old', '2026-11-01', '2026-11-30')], today)).toBeNull();
   });
 });
