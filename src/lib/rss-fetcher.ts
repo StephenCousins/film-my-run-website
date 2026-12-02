@@ -80,31 +80,6 @@ const EXCLUDE_KEYWORDS = [
   'gift guide', 'gifts for runners',
 ];
 
-// News-focused positive keywords for noisy general feeds
-const NEWS_KEYWORDS = [
-  // Race events & results
-  'race', 'races', 'results', 'wins', 'won', 'winner',
-  'record', 'course record', 'world record', 'national record',
-  'podium', 'finisher', 'dnf', 'dns',
-  // Championships & major events
-  'championship', 'championships', 'olympic', 'olympics',
-  'world athletics', 'diamond league', 'world major',
-  'commonwealth', 'european championship',
-  // Current affairs
-  'announced', 'cancelled', 'postponed', 'rescheduled',
-  'doping', 'banned', 'suspended', 'anti-doping',
-  'injury', 'injured', 'retirement', 'retires',
-  'qualifier', 'selection', 'team', 'squad',
-  'death', 'dies', 'tribute', 'memorial',
-  // Event-specific
-  'utmb', 'western states', 'comrades', 'boston',
-  'london marathon', 'chicago marathon', 'new york marathon',
-  'berlin marathon', 'tokyo marathon',
-  'great north run', 'parkrun',
-  // People & organisations
-  'kipchoge', 'ingebrigtsen', 'uk athletics', 'british athletics',
-  'iaaf', 'wada', 'usada',
-];
 
 /**
  * Check if an article matches keyword filters.
@@ -130,10 +105,9 @@ function shouldExclude(title: string): boolean {
 // RSS Feed sources
 // filterMode controls how articles are filtered:
 //   'none'         — no positive keyword filter (niche feeds that are already on-topic)
-//   'news'         — must match NEWS_KEYWORDS (general running magazines with lots of non-news)
 //   'running'      — must match RUNNING_KEYWORDS (very broad feeds like BBC Sport)
 // All feeds are subject to EXCLUDE_KEYWORDS regardless of filterMode.
-type FilterMode = 'none' | 'news' | 'running';
+type FilterMode = 'none' | 'running';
 
 const RSS_FEEDS: Array<{
   name: string;
@@ -141,7 +115,9 @@ const RSS_FEEDS: Array<{
   category: string;
   filterMode: FilterMode;
 }> = [
-  // Trail & Ultra — niche feeds, already mostly news/race-focused
+  // No race-vocabulary gate on running feeds (2 Dec 2026): it dropped "14 French runners arrested"
+  // before the sorter saw it. The sorter judges what is news; EXCLUDE_KEYWORDS still drops gear.
+  // Trail & Ultra
   {
     name: 'iRunFar',
     url: 'https://www.irunfar.com/feed',
@@ -152,7 +128,7 @@ const RSS_FEEDS: Array<{
     name: 'Trail Runner Magazine',
     url: 'https://www.trailrunnermag.com/feed/',
     category: 'trail',
-    filterMode: 'news',
+    filterMode: 'none',
   },
   {
     name: 'Freetrail',
@@ -160,12 +136,12 @@ const RSS_FEEDS: Array<{
     category: 'trail',
     filterMode: 'none',
   },
-  // General Running — these publish lots of gear/training content, need news filtering
+  // General Running
   {
     name: 'Canadian Running',
     url: 'https://runningmagazine.ca/feed/',
     category: 'running',
-    filterMode: 'news',
+    filterMode: 'none',
   },
   {
     name: 'LetsRun',
@@ -208,7 +184,7 @@ const RSS_FEEDS: Array<{
     name: "Runner's World UK",
     url: 'https://www.runnersworld.com/uk/rss/all.xml/',
     category: 'running',
-    filterMode: 'news',
+    filterMode: 'none',
   },
   {
     name: 'RunABC Scotland',
@@ -378,7 +354,6 @@ export async function fetchAndStoreArticles(): Promise<{
           // Apply positive keyword filter based on feed's filterMode
           const snippetText = item.contentSnippet || item.content || '';
           if (feed.filterMode === 'running' && !matchesKeywords(item.title, snippetText, RUNNING_KEYWORDS)) continue;
-          if (feed.filterMode === 'news' && !matchesKeywords(item.title, snippetText, NEWS_KEYWORDS)) continue;
 
           const imageUrl = extractImageUrl(item) || SOURCE_PLACEHOLDERS[feed.name] || null;
           const description = cleanDescription(item.contentSnippet || item.content);
