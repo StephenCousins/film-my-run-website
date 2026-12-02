@@ -184,3 +184,8 @@ holding the 2.6GB of images, 212 posts and the race results imported, a Stripe
 account configured (nothing in this repo uses it yet), and DNS switched. The site serves from **filmmyrun.com**.
 
 (Superseded since: Stripe is now used by the shop and club, see docs/architecture.md "Tech Stack".)
+
+## 2 Dec 2026: books
+- Every live book has a page with Amazon buttons: /book (It's Only 100 Miles), /book/first-youve-got-to-finish, /book/parkrun-controversies, /book/runners-what-are-we-like; index /books; Books section at the bottom of /shop.
+- ASINs, UK prices and covers: src/lib/books.ts. UK Associates tag filmmyrun0a-21; no US Associates account, so Amazon.com links are untagged.
+- To do: parkrun Controversies paperback ASIN once KDP review finishes (asin is blank, so the button is hidden). Prices are typed in; update books.ts if a price changes on KDP.
