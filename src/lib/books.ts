@@ -1,0 +1,84 @@
+// Stephen's books on Amazon. One place for ASINs, prices and the Associates tags.
+// KDP uses the same ASIN on every Amazon marketplace.
+
+// Amazon Associates tracking IDs. UK ids end -21, US ids end -20 (a separate Associates account).
+// An empty tag gives a plain link, which still works.
+const TAG = { uk: 'filmmyrun0a-21', us: '' }; // no US Associates account yet (2 Dec 2026)
+
+export type Format = 'Paperback' | 'Hardcover' | 'Kindle';
+
+export interface Book {
+  slug: string;
+  path: string; // the book's page on this site
+  title: string;
+  subtitle: string;
+  cover: string;
+  blurb: string; // one paragraph for cards and the generic book page
+  formats: { format: Format; asin: string; price: string }[]; // price on Amazon UK
+}
+
+const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers';
+
+export const books: Book[] = [
+  {
+    slug: 'parkrun-controversies',
+    path: '/book/parkrun-controversies',
+    title: 'parkrun Controversies',
+    subtitle: "It's not a race. Apparently.",
+    cover: `${COVERS}/parkrun-controversies.jpg`,
+    blurb:
+      "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
+    formats: [
+      { format: 'Paperback', asin: '', price: '£9.99' }, // in KDP review 2 Dec 2026; add the ASIN when it goes live
+      { format: 'Hardcover', asin: 'B0HT62YQ9J', price: '£16.99' },
+      { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£4.99' },
+    ],
+  },
+  {
+    slug: 'runners-what-are-we-like',
+    path: '/book/runners-what-are-we-like',
+    title: 'Runners',
+    subtitle: 'What Are We Like?',
+    cover: `${COVERS}/runners-what-are-we-like.jpg`,
+    blurb:
+      "A spotter's guide to thirty species of runner, from the Snot Rocketeer to the Watch Pauser and the 'Never Again' Liar, each with a full-page illustrated plate. Tick Seen One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HT9SVM35', price: '£7.99' },
+      { format: 'Kindle', asin: 'B0HC4LHXFL', price: '£2.99' },
+    ],
+  },
+  {
+    slug: 'first-youve-got-to-finish',
+    path: '/book/first-youve-got-to-finish',
+    title: "First, You've Got to Finish",
+    subtitle: 'One night, one hundred miles and the British runner who finally won UTMB',
+    cover: `${COVERS}/first-youve-got-to-finish.jpg`,
+    blurb:
+      'Tom Evans had failed at UTMB twice. In August 2025 he lined up again with a storm coming and a three-month-old daughter at home. The story of that night, checkpoint by checkpoint, with stills from the film.',
+    formats: [
+      { format: 'Paperback', asin: 'B0HSW4S74X', price: '£8.99' },
+      { format: 'Hardcover', asin: 'B0HT51HC6N', price: '£14.99' },
+      { format: 'Kindle', asin: 'B0HNWPKXTS', price: '£4.99' },
+    ],
+  },
+  {
+    slug: 'its-only-100-miles',
+    path: '/book',
+    title: "It's Only 100 Miles",
+    subtitle: "A mid-pack runner's guide to ultramarathons, from your first 50K to 100 miles",
+    cover: `${COVERS}/its-only-100-miles.jpg`,
+    blurb:
+      "Everything I wish someone had told me before my first ultra: how long your race will really take, training in hours not miles, eating at mile 54, kit, crew, the dark bit, and when to stop. Real times from 181 marathons and ultras, in full colour.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HSXND987', price: '£13.99' },
+      { format: 'Kindle', asin: 'B0HK8MV2QX', price: '£7.99' },
+    ],
+  },
+];
+
+export const bookBySlug = (slug: string) => books.find((b) => b.slug === slug);
+
+export function amazonUrl(asin: string, store: 'uk' | 'us') {
+  const host = store === 'uk' ? 'www.amazon.co.uk' : 'www.amazon.com';
+  return `https://${host}/dp/${asin}${TAG[store] ? `?tag=${TAG[store]}` : ''}`;
+}

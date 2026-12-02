@@ -3,6 +3,7 @@ import { ShoppingBag, Truck, Shirt, ExternalLink } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ShopGrid from '@/components/shop/ShopGrid';
+import BookCards from '@/components/books/BookCards';
 import ChristmasBanner from '@/components/shop/ChristmasBanner';
 // + 1: the Runner Type Tee, which ShopGrid adds as its own card.
 import { shopItems, shopCategories, etsyShopUrl } from '@/lib/shop';
@@ -56,6 +57,16 @@ export default function ShopPage() {
         <section className="py-10 lg:py-16">
           <div className="container">
             <ShopGrid items={shopItems} categories={shopCategories} />
+          </div>
+        </section>
+
+        <section id="books" className="py-12 lg:py-16 border-t border-border">
+          <div className="container">
+            <h2 className="font-display text-3xl font-bold text-foreground mb-2">Books</h2>
+            <p className="text-secondary mb-8 max-w-2xl">
+              Stephen&apos;s running books. You buy these on Amazon, which prints and posts them.
+            </p>
+            <BookCards />
           </div>
         </section>
 

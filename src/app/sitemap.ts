@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { shopItems } from '@/lib/shop';
+import { books } from '@/lib/books';
 
 // Built at request time, not build time. The database isn't reachable from the
 // build container, so a statically generated sitemap silently lost every blog
@@ -47,6 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { route: '/tools/shoe-finder', changeFrequency: 'weekly', priority: 0.7 },
     { route: '/tools/stone-tracker', changeFrequency: 'monthly', priority: 0.6 },
     ...shopItems.map((i) => ({ route: `/shop/${i.slug}`, changeFrequency: 'weekly' as const, priority: 0.6 })),
+    { route: '/books', changeFrequency: 'monthly', priority: 0.7 },
+    ...books.map((b) => ({ route: b.path, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { route: '/discounts', changeFrequency: 'weekly', priority: 0.6 },
     { route: '/live', changeFrequency: 'weekly', priority: 0.6 },
     { route: '/news', changeFrequency: 'weekly', priority: 0.6 },

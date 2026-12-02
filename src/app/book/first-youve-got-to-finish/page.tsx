@@ -3,6 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import BuyButtons from '@/components/books/BuyButtons';
+import { bookBySlug } from '@/lib/books';
 
 const R2 = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book';
 const FILM = 'https://youtu.be/vcyl6WWKskg';
@@ -11,19 +13,12 @@ export const metadata: Metadata = {
   title: "First, You've Got to Finish: Tom Evans and UTMB",
   alternates: { canonical: 'https://filmmyrun.com/book/first-youve-got-to-finish' },
   description:
-    'One night, one hundred miles and the British runner who finally won UTMB. Stephen Cousins on Tom Evans at UTMB 2025. Paperback and Kindle on Amazon.',
+    'One night, one hundred miles and the British runner who finally won UTMB. Stephen Cousins on Tom Evans at UTMB 2025. Paperback, hardcover and Kindle on Amazon.',
 };
 
-// Amazon links go here once the listings are live. A button only shows when its link is set.
-const BUY: { label: string; note: string; href: string }[] = [
-  { label: 'Paperback', note: 'Amazon UK, £8.99', href: '' },
-  { label: 'Kindle', note: 'Amazon UK, £4.99', href: '' },
-  { label: 'Paperback', note: 'Amazon.com, $10.99', href: '' },
-  { label: 'Kindle', note: 'Amazon.com, $5.99', href: '' },
-];
+const book = bookBySlug('first-youve-got-to-finish')!;
 
 export default function TomEvansBookPage() {
-  const live = BUY.filter((b) => b.href);
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -46,21 +41,10 @@ export default function TomEvansBookPage() {
                 coming and a three-month-old daughter at home. I was there with a camera. Nineteen hours, eighteen minutes and
                 fifty-eight seconds later, he held Phoebe over his head at the finish in Chamonix.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                {live.length ? (
-                  live.map((b) => (
-                    <a key={b.label + b.note} href={b.href} target="_blank" rel="noopener"
-                      className="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold">
-                      {b.label} <span className="font-normal opacity-90">· {b.note}</span>
-                    </a>
-                  ))
-                ) : (
-                  <p className="text-orange-300 font-semibold">On Amazon this week, in paperback and Kindle.</p>
-                )}
-              </div>
+              <BuyButtons book={book} />
             </div>
             <div className="relative aspect-[10/16] w-full max-w-[280px] mx-auto shadow-2xl rounded-md overflow-hidden">
-              <Image src={`${R2}/fygtf-cover.jpg`} alt="Cover of First, You've Got to Finish by Stephen Cousins" fill
+              <Image src={book.cover} alt="Cover of First, You've Got to Finish by Stephen Cousins" fill
                 className="object-cover" sizes="280px" />
             </div>
           </div>

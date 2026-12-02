@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import BuyButtons from '@/components/books/BuyButtons';
+import { bookBySlug } from '@/lib/books';
 
 export const metadata: Metadata = {
   title: "It's Only 100 Miles: the book",
@@ -10,14 +12,7 @@ export const metadata: Metadata = {
     "Stephen Cousins's mid-pack guide to ultramarathons, from your first 50K to 100 miles. Real times, real races, every mistake included. Paperback and Kindle on Amazon.",
 };
 
-// Amazon links go here once the listings are live (KDP takes up to 72 hours).
-// A button only shows when its link is set, so the page is safe to deploy before then.
-const BUY: { label: string; note: string; href: string }[] = [
-  { label: 'Paperback', note: 'Amazon UK, £13.99', href: '' },
-  { label: 'Kindle', note: 'Amazon UK, £7.99', href: '' },
-  { label: 'Paperback', note: 'Amazon.com, $16.99', href: '' },
-  { label: 'Kindle', note: 'Amazon.com, $9.99', href: '' },
-];
+const book = bookBySlug('its-only-100-miles')!;
 
 const chapters: [string, string][] = [
   ['What counts as an ultra', 'Anything past 26.2 miles. Which is the least interesting thing about it.'],
@@ -38,7 +33,6 @@ const chapters: [string, string][] = [
 ];
 
 export default function BookPage() {
-  const live = BUY.filter((b) => b.href);
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -69,27 +63,11 @@ export default function BookPage() {
                 Since my first marathon in 2012 I&apos;ve run 181 marathons and ultras and 21 runs of 100 miles. This is
                 everything I wish someone had told me before my first ultra.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                {live.length ? (
-                  live.map((b) => (
-                    <a
-                      key={b.label + b.note}
-                      href={b.href}
-                      target="_blank"
-                      rel="noopener"
-                      className="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold"
-                    >
-                      {b.label} <span className="font-normal opacity-90">· {b.note}</span>
-                    </a>
-                  ))
-                ) : (
-                  <p className="text-orange-300 font-semibold">On Amazon this week, in paperback and Kindle.</p>
-                )}
-              </div>
+              <BuyButtons book={book} />
             </div>
             <div className="relative aspect-[10/16] w-full max-w-[280px] mx-auto shadow-2xl rounded-md overflow-hidden">
               <Image
-                src="https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/its-only-100-miles-cover.jpg"
+                src={book.cover}
                 alt="Cover of It's Only 100 Miles by Stephen Cousins"
                 fill
                 className="object-cover"
