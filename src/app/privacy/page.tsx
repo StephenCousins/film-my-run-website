@@ -38,7 +38,7 @@ export default function PrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 29 November 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 3 December 2026</p>
 
               <Section title="1. Who we are">
                 <P>
@@ -89,8 +89,8 @@ export default function PrivacyPage() {
 
                 <H3>FMR Club</H3>
                 <P>
-                  In the app, FMR Club is bought through Apple. Apple handles the payment and tells us only whether
-                  your subscription is active. On the website, FMR Club is paid through Stripe, which handles your card.
+                  In the app, FMR Club is bought through Apple on iPhone or Google Play on Android. They handle the payment and
+                  tell us only whether your subscription is active. On the website, FMR Club is paid through Stripe, which handles your card.
                 </P>
 
                 <H3>Collected automatically</H3>
@@ -125,7 +125,7 @@ export default function PrivacyPage() {
                 <P>We do not sell your data. We use these services to run Film My Run, and each gets only what it needs:</P>
                 <List>
                   <li><strong>Apple:</strong> Sign in with Apple, in-app purchases and push notifications</li>
-                  <li><strong>Google:</strong> Google sign-in on the website</li>
+                  <li><strong>Google:</strong> Google sign-in on the website, and Google Play for in-app purchases on Android</li>
                   <li><strong>Garmin:</strong> only if you connect it; we receive your activities and can send workouts to your watch</li>
                   <li><strong>Stripe:</strong> payments for the shop and website memberships</li>
                   <li><strong>Printify and Contrado:</strong> your name and delivery address, to print and post your order</li>
@@ -163,7 +163,7 @@ export default function PrivacyPage() {
                 <P>
                   In the app: Settings, then your account, then Delete account. It deletes your account, your Ask
                   Stephen conversation and your Sign in with Apple link, and cancels any FMR Club membership paid on
-                  the website. A subscription bought in the app is managed by Apple: cancel it in your Apple Account
+                  the website. A subscription bought in the app is managed by Apple or Google Play: cancel it in your Apple Account or Google Play
                   settings so it does not renew. You can also ask us to delete your account by emailing <Mail /> from
                   the address on the account. We will do it within 30 days and confirm by email.
                 </P>
