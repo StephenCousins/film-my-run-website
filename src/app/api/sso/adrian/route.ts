@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db';
 // The Adrian training app is a separate app; we hand the user off to it.
 const ADRIAN_APP_URL =
   process.env.NEXT_PUBLIC_ADRIAN_APP_URL ||
-  'https://marathon-plan-app-production.up.railway.app';
+  'https://adrian.filmmyrun.com';
 const SSO_SECRET = process.env.SSO_SHARED_SECRET;
 
 function base64url(input: string): string {
