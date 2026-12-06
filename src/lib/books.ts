@@ -21,6 +21,16 @@ const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers'
 
 export const books: Book[] = [
   {
+    slug: 'runners-word-search',
+    path: '/book/runners-word-search',
+    title: "Runners' Word Search",
+    subtitle: '100 Puzzles for Rest Days',
+    cover: `${COVERS}/runners-word-search.jpg`,
+    blurb:
+      "A hundred word searches for runners, packed with the language of training, racing and rest days. From race day and fell running to kit, injuries, marshals' shouts and running excuses: 1,710 words and not one of them repeated, plus a bonus Film My Run puzzle. The perfect stocking filler for the runner who needs something to do on a rest day.",
+    formats: [{ format: 'Paperback', asin: 'B0HV1TPC4F', price: '£6.99' }],
+  },
+  {
     slug: 'parkrun-controversies',
     path: '/book/parkrun-controversies',
     title: 'parkrun Controversies',
