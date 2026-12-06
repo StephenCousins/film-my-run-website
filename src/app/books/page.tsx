@@ -6,7 +6,7 @@ import BookCards from '@/components/books/BookCards';
 export const metadata: Metadata = {
   title: 'Books by Stephen Cousins',
   alternates: { canonical: 'https://filmmyrun.com/books' },
-  description: 'Running books by Stephen Cousins of Film My Run: ultramarathons, UTMB, parkrun and the runners we all know. Paperback, hardcover and Kindle on Amazon.',
+  description: 'Running books by Stephen Cousins of Film My Run: ultramarathons, UTMB, parkrun, the runners we all know and word searches for rest days. Paperback, hardcover and Kindle on Amazon.',
 };
 
 export default function BooksPage() {
