@@ -36,13 +36,14 @@ export default function WsfrlPrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">WSFRL app: Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 25 November 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 6 December 2026</p>
 
               <Section title="The short version">
                 <P>
                   The West Sussex Fun Run League app has no account, no sign-in, no analytics and no ads. The only time
                   it sends anything about you is if you choose to suggest a correction to a runner&apos;s name (section 3).
-                  Your email address is used once, to confirm that request, and isn&apos;t stored.
+                  Your email address is used to confirm that request, and is only kept if you ask to be told when the
+                  change is made.
                 </P>
               </Section>
 
@@ -77,8 +78,10 @@ export default function WsfrlPrivacyPage() {
                   any details) and your email address to our results server.
                 </P>
                 <P>
-                  We use your email once, to send you a link to confirm the request. It isn&apos;t stored, shown anywhere
-                  or used for anything else. The request itself (the names and details) is kept so the change can be
+                  We use your email to send you a link to confirm the request. If you also tick &ldquo;Email me when
+                  it&apos;s done&rdquo;, we keep your email, encrypted, until the change is made, email you to say so,
+                  and then delete it. If the request is turned down, it&apos;s deleted without an email. Otherwise your
+                  email isn&apos;t stored. It&apos;s never shown anywhere or used for anything else. The request itself (the names and details) is kept so the change can be
                   checked and made. Once a correction is made, the results show the corrected name, and a former name may
                   appear on that runner&apos;s page as &ldquo;Previously raced as&rdquo;. Nothing is sent unless you fill
                   in the form and tap send.
