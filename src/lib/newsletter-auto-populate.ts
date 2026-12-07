@@ -7,6 +7,7 @@ import { CLUB_MONTHLY_PENCE } from '@/lib/club/subscription';
 import { FILM_MY_RUN_CHANNEL_ID } from '@/lib/youtube-stats';
 import { NEWS_PAGE_OURS_ONLY } from '@/lib/news/present';
 import { PARKRUN_MAX_DAYS } from '@/lib/newsletter/checks';
+import { chooseNewsStories } from '@/lib/newsletter/same-event';
 
 const WMO_DESCRIPTIONS: Record<number, string> = {
   0: 'clear skies', 1: 'mostly clear skies', 2: 'partly cloudy skies',
@@ -217,8 +218,8 @@ async function autoPopulateNewsFromOurStories(
   });
 
   const toUrl = (slug: string) => `${baseUrl}/news/${slug}`;
-  const fresh = stories.filter((s) => !usedLinks.has(toUrl(s.slug)));
-  const selected = fresh.length >= 3 ? fresh.slice(0, 3) : stories.slice(0, 3);
+  // Newest not-yet-sent stories first, never two about the same event.
+  const selected = chooseNewsStories(stories, (s) => !usedLinks.has(toUrl(s.slug)));
 
   if (selected.length > 0) {
     payload.news = selected.map((s) => ({
@@ -251,8 +252,11 @@ async function autoPopulateNews(
     select: { title: true, link: true, source: true, description: true, image_url: true },
   });
 
-  const fresh = recentArticles.filter((a) => !usedLinks.has(a.link));
-  const selected = fresh.length >= 3 ? fresh.slice(0, 3) : recentArticles.slice(0, 3);
+  // Same rule as our own stories: newest unsent first, never two about the same event.
+  const selected = chooseNewsStories(
+    recentArticles.map((a) => ({ ...a, excerpt: a.description })),
+    (a) => !usedLinks.has(a.link),
+  );
 
   if (selected.length > 0) {
     payload.news = selected.map((a) => ({
