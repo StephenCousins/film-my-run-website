@@ -40,6 +40,7 @@ function deps(over: Record<string, unknown> = {}) {
     more: async () => ({ items: [], costUsd: 0 }),
     runnerFiles: async () => [],
     autoProfiles: async () => ({ log: [], costUsd: 0 }),
+    sameEvent: async () => ({ match: null, costUsd: 0 }),
     ...over,
   };
   return { d, published, held, seen };
@@ -192,6 +193,61 @@ describe('a news run', () => {
     expect(published).toHaveLength(0);
     expect(held).toHaveLength(0);
     expect(log.notPublished[0].reason).toBe('duplicate of a recent story');
+  });
+  describe('the same-event check (7 Dec 2026: two Cheptegei Shanghai stories in one run)', () => {
+    // Two bundles from the grouper about one race, headlined differently.
+    const twoBundles = { gather: async () => [cand(4), cand(5)] };
+    const cheptegei = (b: Bundle, titles: string[]) => ({ match: b.key === 'e4' ? titles.find((t) => t === 'A title e5') ?? null : null, costUsd: 0.001 });
+
+    it('skips a second bundle about an event this run has already published, and publishes the first', async () => {
+      const asked: string[][] = [];
+      const written: string[] = [];
+      const { d, published, seen } = deps({
+        ...twoBundles,
+        sameEvent: async (b: Bundle, titles: string[]) => { asked.push(titles); return cheptegei(b, titles); },
+        write: async (b: Bundle) => { written.push(b.key); return { draft: { title: `A title ${b.key}`, excerpt: 'An excerpt.', paragraphs: ['One.', 'Two.', 'Three.'] }, refusal: null, costUsd: 0.06 }; },
+      });
+      const log = await runNews({ now: new Date(), dryRun: false, deps: d as never });
+      expect(published.map((p) => p.slug)).toEqual(['a-title-e5']);
+      expect(written).toEqual(['e5']); // never written: the check runs before the writer
+      expect(asked).toEqual([[], ['A title e5']]); // the second is compared with the first
+      expect(log.notPublished).toEqual([{ headline: 'E4', reason: 'same event as: A title e5' }]);
+      expect(seen).toContain(4); // still marked seen, so tomorrow's run doesn't pick it up again
+    });
+    it('does the same on a dry run', async () => {
+      const { d } = deps({ ...twoBundles, sameEvent: async (b: Bundle, titles: string[]) => cheptegei(b, titles) });
+      const log = await runNews({ now: new Date(), dryRun: true, deps: d as never });
+      expect(log.published.map((p) => p.title)).toEqual(['A title e5']);
+      expect(log.notPublished[0].reason).toBe('same event as: A title e5');
+    });
+    it('skips a bundle about an event a recent story already reported', async () => {
+      const { d, published } = deps({
+        gather: async () => [cand(5)],
+        recentHeadlines: async () => ['Cheptegei wins Shanghai Marathon'],
+        sameEvent: async (_b: Bundle, titles: string[]) => ({ match: titles[0], costUsd: 0 }),
+      });
+      const log = await runNews({ now: new Date(), dryRun: false, deps: d as never });
+      expect(published).toHaveLength(0);
+      expect(log.notPublished).toEqual([{ headline: 'E5', reason: 'same event as: Cheptegei wins Shanghai Marathon' }]);
+    });
+    it('publishes a different event', async () => {
+      const { d, published } = deps({ ...twoBundles, recentHeadlines: async () => ['Something else'], sameEvent: async () => ({ match: null, costUsd: 0.001 }) });
+      const log = await runNews({ now: new Date(), dryRun: false, deps: d as never });
+      expect(published).toHaveLength(2);
+      expect(log.notPublished).toHaveLength(0);
+    });
+    it('a gap (must-cover) bundle goes through the same check', async () => {
+      const asked: string[] = [];
+      const { d } = deps({
+        gather: async () => [],
+        recentHeadlines: async () => ['Spartathlon 2027: the result'],
+        sameEvent: async (b: Bundle, titles: string[]) => { asked.push(b.headline); return { match: titles[0], costUsd: 0 }; },
+      });
+      const log = await runNews({ now: new Date('2027-09-28T06:00:00Z'), dryRun: true, deps: d as never });
+      expect(asked).toHaveLength(1);
+      expect(log.published).toHaveLength(0);
+      expect(log.notPublished[0].reason).toBe('same event as: Spartathlon 2027: the result');
+    });
   });
   it('still suffixes a same-base slug that belongs to an older story (not from the last 14 days)', async () => {
     const { d, published } = deps({
