@@ -394,6 +394,15 @@ describe('a news run', () => {
     expect(note).toMatch(/British/);
     expect(published).toHaveLength(1);
   });
+  it('no gap story when this run already published the race under a headline without its name (Shanghai, 7 Dec 2026)', async () => {
+    const { d, published } = deps({
+      gather: async () => [{ ...cand(1), title: 'Bódis lands the win in Sparta', pubDate: new Date('2027-09-27T18:00:00Z') }],
+      write: async (b: Bundle) => ({ draft: { title: `Bódis wins in Sparta ${b.key}`, excerpt: 'Bódis won the Spartathlon.', paragraphs: ['One.', 'Two.', 'Three.'] }, refusal: null, costUsd: 0.06 }),
+    });
+    const log = await runNews({ now: new Date('2027-09-28T06:00:00Z'), dryRun: false, deps: d as never });
+    expect(published).toHaveLength(1);
+    expect(log.skipped).toContainEqual({ headline: 'Spartathlon 2027 results', reason: 'already covered' });
+  });
   it('no gap fill when the race already has a story', async () => {
     let searched = false;
     const { d, published } = deps({

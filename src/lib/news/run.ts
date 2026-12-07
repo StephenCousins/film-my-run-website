@@ -10,7 +10,7 @@ import { isStale, pickBundles, slugBase, STORY_ESTIMATE_USD, uniqueSlug, withinC
 import { nearCopyPhrases, ruleProblems, tidyPunctuation } from './rules';
 import { moreCoverage } from './search';
 import { sameEventAs } from './same-event';
-import { gapBundle, gapsToFill, mustCoverFor, mustCoverNote } from './must-cover';
+import { gapBundle, gapsToFill, mentions, MUST_COVER, mustCoverFor, mustCoverNote } from './must-cover';
 import { runnerCandidates, RUNNER_FILE_SOURCE } from '@/lib/runners/runner-file';
 import { autoProfiles } from '@/lib/runners/auto';
 import { isBorderline, passesSort, sortItem } from './sort';
@@ -55,7 +55,7 @@ export interface RunDeps {
   /** Titles from the last 14 days, published or held: what the grouper's alreadyCovered check must see. */
   recentHeadlines: (now: Date) => Promise<string[]>;
   /** Published stories from the last 14 days, for spotting a must-cover event with no story yet. */
-  recentStories: (now: Date) => Promise<{ title: string; createdAt: Date }[]>;
+  recentStories: (now: Date) => Promise<{ title: string; content?: string; createdAt: Date }[]>;
   takenSlugs: () => Promise<Set<string>>;
   /** Slugs of news_stories rows created in the last 14 days, used to catch a same-event duplicate before it publishes as -2. */
   recentSlugs: (now: Date) => Promise<Set<string>>;
@@ -124,7 +124,7 @@ const liveDeps: RunDeps = {
   monthSpentUsd,
   claudeMonthSpentUsd,
   recentHeadlines: async (now) => (await prisma.news_stories.findMany({ where: { status: { in: ['published', 'held'] }, created_at: { gte: new Date(now.getTime() - NEWS_CONFIG.windowDays * 86_400_000) } }, select: { title: true } })).map((s) => s.title),
-  recentStories: async (now) => (await prisma.news_stories.findMany({ where: { status: 'published', created_at: { gte: new Date(now.getTime() - NEWS_CONFIG.windowDays * 86_400_000) } }, select: { title: true, created_at: true } })).map((s) => ({ title: s.title, createdAt: s.created_at })),
+  recentStories: async (now) => (await prisma.news_stories.findMany({ where: { status: 'published', created_at: { gte: new Date(now.getTime() - NEWS_CONFIG.windowDays * 86_400_000) } }, select: { title: true, content: true, created_at: true } })).map((s) => ({ title: s.title, content: s.content, createdAt: s.created_at })),
   takenSlugs: async () => new Set((await prisma.news_stories.findMany({ select: { slug: true } })).map((s) => s.slug)),
   recentSlugs: async (now) => new Set((await prisma.news_stories.findMany({ where: { created_at: { gte: new Date(now.getTime() - NEWS_CONFIG.windowDays * 86_400_000) } }, select: { slug: true } })).map((s) => s.slug)),
   markSeen: async (items) => {
@@ -265,7 +265,16 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
   // Titles this run has published (or, on a dry run, would have): the same-event check below
   // compares each later story with them as well as with the last 14 days' stories.
   const publishedThisRun: string[] = [];
+  // Stories this run has published so far. The gap list above was made before any of them existed,
+  // so a gap bundle (picked last) checks them too: a feed story on the race whose headline missed
+  // its name otherwise gets a second story from the gap-filler (Shanghai Marathon, 7 Dec 2026).
+  const publishedNow: { title: string; content: string }[] = [];
   for (const b of picked) {
+    const gapEvent = b.key.startsWith('must-cover-') && b.items.length === 0 ? MUST_COVER.find((e) => e.name === b.mustCover) : undefined;
+    if (gapEvent && publishedNow.some((s) => mentions(gapEvent, `${s.title}\n${s.content}`))) {
+      log.skipped.push({ headline: b.headline, reason: 'already covered' });
+      continue;
+    }
     if (log.stoppedByCeiling || !withinCeiling(monthBefore + log.costUsd, STORY_ESTIMATE_USD)) {
       log.stoppedByCeiling = true;
       log.skipped.push({ headline: b.headline, reason: 'monthly ceiling' });
@@ -371,6 +380,7 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
       await save(`${slug}.json`, story);
       log.published.push({ slug, title: story.title });
       publishedThisRun.push(story.title);
+      publishedNow.push({ title: story.title, content: [story.excerpt, ...story.paragraphs].join('\n') });
       people.push(...(story.people ?? []));
     } catch (e) {
       log.notPublished.push({ headline: b.headline, reason: `error: ${errorText(e)}` });

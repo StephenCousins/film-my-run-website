@@ -44,6 +44,8 @@ describe('must-cover events', () => {
     expect(gapsToFill(at('2027-09-01'), [], [utmb])).toHaveLength(1);
     expect(gapsToFill(at('2027-09-02'), [], [utmb])).toHaveLength(0);
     expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins UTMB', createdAt: at('2027-08-29') }], [utmb])).toHaveLength(0);
+    // Headlined on the winner, the race named only in the text: still covered (Shanghai, 7 Dec 2026).
+    expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins in Chamonix', content: 'Hawks won UTMB on Saturday.', createdAt: at('2027-08-29') }], [utmb])).toHaveLength(0);
     // A story from last year's edition doesn't count.
     expect(gapsToFill(at('2027-08-30'), [{ title: 'UTMB lottery opens', createdAt: at('2027-01-10') }], [utmb])).toHaveLength(1);
   });

@@ -50,13 +50,15 @@ export const mustCoverNote = (e: MustCoverEvent) =>
   `This is ${e.name}, a race we always cover. If British runners are involved (entered, racing or finished), say who and how they did. ${e.include ?? ''}`.trim();
 
 /** Editions that finished GAP_FILL_DAYS ago and have no story published since they started. */
-export function gapsToFill(now: Date, published: { title: string; createdAt: Date }[], events = MUST_COVER) {
+/** `content` counts too: a results story can be headlined on the winner ("Cheptegei wins in humid Shanghai")
+ * without the race's name, which once let the gap-filler publish the same race twice (7 Dec 2026). */
+export function gapsToFill(now: Date, published: { title: string; content?: string; createdAt: Date }[], events = MUST_COVER) {
   const out: { event: MustCoverEvent; edition: Edition }[] = [];
   for (const e of events) {
     for (const ed of e.editions) {
       const daysAfter = Math.floor((now.getTime() - day(ed.end)) / DAY);
       if (!GAP_FILL_DAYS.includes(daysAfter)) continue;
-      const covered = published.some((s) => s.createdAt.getTime() >= day(ed.start) - DAY && mentions(e, s.title));
+      const covered = published.some((s) => s.createdAt.getTime() >= day(ed.start) - DAY && mentions(e, `${s.title}\n${s.content ?? ''}`));
       if (!covered) out.push({ event: e, edition: ed });
     }
   }
