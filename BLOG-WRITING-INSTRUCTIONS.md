@@ -785,3 +785,60 @@ You are a ghostwriter. You have been given:
 Your job is to synthesize ALL of this into a polished, original blog post that sounds like Stephen wrote it himself. The transcript is your primary source for the STORY, but the words must be your own, written in Stephen's voice.
 
 **If the final blog post reads anything like a transcript, you have failed.**
+
+---
+
+# Measured Voice Reference (added 7 September 2026)
+
+Everything above was written from impression. This section was measured from the
+136 posts in the `posts` table carrying a `wp_id` — the WordPress originals
+Stephen wrote himself, before any AI involvement. 204,680 words, Sep 2008 to
+Mar 2023. Where this section and the guidance above disagree, this section
+describes what he *does*; the guidance above describes what he *wants*.
+
+Full version, available in every project: `~/.claude/skills/stephen-voice/`.
+
+## Mechanics, counted
+
+| Feature | Measured | Implication |
+|---|---|---|
+| Em dash `—` | **8 in 204,680 words** (0.04 / 1,000) | Effectively never. A draft held together by em dashes is not his voice. |
+| Exclamation `!` | 803 (3.92 / 1,000) | ~100× the em dash rate. Don't strip them. |
+| `!!` | 128 | Genuine habit, not a typo. |
+| Semicolon | 13 total | Never. |
+| Ellipsis | 2 dots (25) and 4 dots (17) beat 3 dots (7) | Idiosyncratic. Don't "correct" it. |
+| ALL CAPS words | 325 | This is his italics. |
+| Sentence length | mean 16.3, median 15 | 8.7% under 6 words; only 3.1% over 35. |
+| I / me / my | 47.3 / 1,000 | |
+| you / your | 10.8 / 1,000 | He addresses the reader directly. |
+| Sentences opening But/And/So/Still | 855 of 12,523 (6.8%) | Leave them. |
+
+## Signatures the guidance above misses
+
+- **Local history digressions.** Exceat abandoned after the Black Death, King
+  Alfred's palace at West Dean, the race starting life as a 1981 ramble which is
+  why the aid stations still serve tea and cake. At least one per race report.
+- **Named people with times.** Richard 389 mentions, Victoria 118, Worthing
+  Harriers 21, plus club mates and the winners' names and finishing times. Never
+  "a friend".
+- **Self-correction left in the sentence.** "I didn't fall over. I mean the
+  energy went."
+- **Vocabulary:** *lovely* (61), *proper* (46), *suffice to say* (16), *bonked*
+  (10), *bloody* (8), "in new money", "as they say".
+
+## Two corrections to the guidance above
+
+1. **The "brutal" ban is a preference, not a description.** He used it 7 times.
+   Keep following the ban for new work — just don't treat it as voice analysis.
+
+2. **"Running Without a Watch" (26 Mar 2023) should be removed from the
+   "key posts to study" list.** It is the least characteristic post in the whole
+   corpus and reads as AI-assisted: "It may sound crazy, but hear me out",
+   "Here's a breakdown of my experience", five paragraphs opening "I was able
+   to", a bolted-on FAQ section, and not a single named person, place-history
+   digression or piece of local colour. Studying it teaches the opposite of his
+   voice.
+
+   **Study instead:** Beachy Head Marathon 2016 (opens "I'm not fit."), The RAT
+   Plague 100k 2017, Grim Reaper Ultra 2016, Wendover Woods 50 2016, Arc of
+   Attrition 2017.
