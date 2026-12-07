@@ -11,6 +11,8 @@ export interface NewsletterPayload {
   nutritionTip?: { text: string; citation?: string };
   parkrun?: { text: string; totalRuns?: number; venues?: number; avgTime?: string };
   fromTheArchives?: { title: string; url: string; description: string; imageUrl?: string };
+  /** One of Stephen's books, in turn each week (books.ts), linking to its page on the site. */
+  bookOfTheWeek?: { title: string; url: string; description: string; imageUrl?: string };
   whatsNew?: { text: string };
   /** One rotating Film My Run plug (shop, Club or app), shown after the lead story. */
   promo?: NewsletterPromo;
@@ -424,6 +426,27 @@ function renderArchives(item: NonNullable<NewsletterPayload['fromTheArchives']>)
   </td></tr>`;
 }
 
+function renderBook(b: NonNullable<NewsletterPayload['bookOfTheWeek']>): string {
+  const cover = b.imageUrl
+    ? `<td width="140" valign="top" class="mob-stack" style="padding-right:24px;padding-bottom:16px;">
+        <a href="${b.url}" style="text-decoration:none;display:block;">
+          <img src="${b.imageUrl}" alt="${escapeHtml(b.title)}" width="140" style="display:block;width:100%;max-width:140px;height:auto;border:0;" />
+        </a>
+      </td>`
+    : '';
+  return `<tr><td style="background:${WARM_PEACH};padding:36px 48px 40px;" class="section-pad">
+    <span style="font-family:${SANS};font-size:11px;font-weight:700;color:${ORANGE};text-transform:uppercase;letter-spacing:2.5px;">Book of the Week</span>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;"><tr>
+      ${cover}
+      <td valign="top" class="mob-stack">
+        <a href="${b.url}" style="text-decoration:none;"><h2 style="margin:0 0 10px;font-family:${DISPLAY};font-size:22px;font-weight:700;line-height:1.3;color:${DEEP};">${escapeHtml(b.title)}</h2></a>
+        <p style="margin:0 0 22px;font-family:${SANS};font-size:14px;line-height:1.7;color:${SLATE};">${textToHtml(b.description)}</p>
+        ${ctaButton(b.url, 'Find out more &rarr;', 'ghost-orange')}
+      </td>
+    </tr></table>
+  </td></tr>`;
+}
+
 function renderPromo(p: NewsletterPromo): string {
   const image = p.imageUrl
     ? `<td width="180" valign="top" class="mob-stack" style="padding-right:24px;padding-bottom:16px;">
@@ -580,6 +603,9 @@ export function buildNewsletterHtml(
     body.push(renderTips(tips));
   }
 
+  if (payload.bookOfTheWeek) {
+    body.push(renderBook(payload.bookOfTheWeek));
+  }
   if (payload.fromTheArchives) {
     body.push(renderArchives(payload.fromTheArchives));
   }

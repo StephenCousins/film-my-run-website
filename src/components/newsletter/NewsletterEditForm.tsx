@@ -101,6 +101,7 @@ export function cleanPayload(payload: NewsletterPayload): NewsletterPayload {
   if (clean.scienceSection && !clean.scienceSection.text.trim()) delete clean.scienceSection;
   if (clean.nutritionTip && !clean.nutritionTip.text.trim()) delete clean.nutritionTip;
   if (clean.fromTheArchives && !clean.fromTheArchives.title.trim()) delete clean.fromTheArchives;
+  if (clean.bookOfTheWeek && !clean.bookOfTheWeek.title.trim()) delete clean.bookOfTheWeek;
   if (clean.whatsNew && !clean.whatsNew.text.trim()) delete clean.whatsNew;
   if (clean.parkrun && !clean.parkrun.text.trim()) delete clean.parkrun;
   if (clean.promo && !clean.promo.title.trim()) delete clean.promo;
@@ -507,6 +508,17 @@ export default function NewsletterEditForm({
           </SectionCard>
         );
       })}
+
+      <SectionCard
+        title="Book of the Week"
+        enabled={!!payload.bookOfTheWeek}
+        onToggle={(on) => update('bookOfTheWeek', on ? (payload.bookOfTheWeek ?? { title: '', url: '', description: '', imageUrl: '' }) : undefined)}
+      >
+        <Field label="Title" value={payload.bookOfTheWeek?.title ?? ''} onChange={(v) => update('bookOfTheWeek', { ...payload.bookOfTheWeek!, title: v })} />
+        <Field label="URL" value={payload.bookOfTheWeek?.url ?? ''} onChange={(v) => update('bookOfTheWeek', { ...payload.bookOfTheWeek!, url: v })} />
+        <TextArea label="Description" value={payload.bookOfTheWeek?.description ?? ''} onChange={(v) => update('bookOfTheWeek', { ...payload.bookOfTheWeek!, description: v })} rows={3} />
+        <Field label="Cover image URL" value={payload.bookOfTheWeek?.imageUrl ?? ''} onChange={(v) => update('bookOfTheWeek', { ...payload.bookOfTheWeek!, imageUrl: v })} optional />
+      </SectionCard>
 
       <SectionCard
         title="From the Archives"

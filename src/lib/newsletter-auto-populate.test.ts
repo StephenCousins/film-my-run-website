@@ -43,7 +43,7 @@ vi.mock('@/lib/parkrun-db', () => ({
   formatTime: (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
 }));
 
-const { autoPopulateNewsletter, DEFAULT_SUBJECT } = await import('./newsletter-auto-populate');
+const { autoPopulateNewsletter, DEFAULT_SUBJECT, bookForWeek } = await import('./newsletter-auto-populate');
 const { checkIssue } = await import('./newsletter/checks');
 const { buildNewsletterHtml } = await import('./newsletter-template');
 
@@ -75,12 +75,20 @@ describe('autoPopulateNewsletter (whole draft)', () => {
     expect(p.news?.map((n) => n.url)).toEqual([`${BASE}/news/s1`, `${BASE}/news/s2`, `${BASE}/news/s3`]);
     expect(p.parkrun?.text).toContain('Horsham parkrun');
     expect(p.promo).toBeDefined();
+    expect(p.bookOfTheWeek?.url).toMatch(/^https:\/\/filmmyrun\.com\/book/);
     expect(p.intro).toMatch(/^Morning, runners!/);
     expect(checkIssue(p, { now: NOW, lastParkrun: day(2) })).toEqual([]);
 
     const html = buildNewsletterHtml(p, '#unsub', BASE);
     expect(html).toContain('href="https://filmmyrun.com/news/s1?utm_source=newsletter');
     for (const s of ['s2', 's3']) expect(html).toContain(`href="https://filmmyrun.com/news/${s}?utm_source=newsletter`);
+  });
+
+  it('book of the week works through every book before repeating', () => {
+    const urls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => bookForWeek(1000 + w, BASE)!.url);
+    const n = new Set(urls).size;
+    expect(urls.slice(0, n)).toEqual(urls.slice(n, 2 * n));
+    expect(bookForWeek(0, BASE, [])).toBeUndefined();
   });
 
   it('the archive never repeats the latest post', async () => {

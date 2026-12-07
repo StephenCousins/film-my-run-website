@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { getAllParkruns, getVenueCoordinates, getMetadata, formatTime } from '@/lib/parkrun-db';
 import { APP_STORE_URL, type NewsletterPayload, type NewsletterPromo } from '@/lib/newsletter-template';
 import { shopItems, type ShopItem } from '@/lib/shop';
+import { books, type Book } from '@/lib/books';
 import { CLUB_MONTHLY_PENCE } from '@/lib/club/subscription';
 import { FILM_MY_RUN_CHANNEL_ID } from '@/lib/youtube-stats';
 import { NEWS_PAGE_OURS_ONLY } from '@/lib/news/present';
@@ -106,6 +107,13 @@ export function promoForWeek(week: number, baseUrl: string, items: ShopItem[] = 
     url: APP_STORE_URL,
     cta: 'Get the app',
   };
+}
+
+/** One of Stephen's books a week, in turn. Exported for the test. */
+export function bookForWeek(week: number, baseUrl: string, list: Book[] = books): NonNullable<NewsletterPayload['bookOfTheWeek']> | undefined {
+  const b = list[week % list.length];
+  if (!b) return undefined;
+  return { title: b.title, url: `${baseUrl}${b.path}`, description: b.blurb, imageUrl: b.cover };
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -553,6 +561,7 @@ export async function autoPopulateNewsletter(
   await autoPopulateArchives(payload, baseUrl); // after the latest post, so it can avoid it
 
   if (!payload.promo) payload.promo = promoForWeek(weekIndex(), baseUrl);
+  if (!payload.bookOfTheWeek) payload.bookOfTheWeek = bookForWeek(weekIndex(), baseUrl);
 
   // A subject that says what's inside, not the same line every week. Stephen can still edit it.
   if (payload.subject === DEFAULT_SUBJECT) {

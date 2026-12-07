@@ -47,6 +47,7 @@ export function sectionHeadings(p: NewsletterPayload): string[] {
     [!!p.trainingTip, 'Training tip'],
     [!!p.scienceSection, 'Science says'],
     [!!p.nutritionTip, 'Nutrition'],
+    [!!p.bookOfTheWeek, `Book of the week: ${p.bookOfTheWeek?.title ?? ''}`],
     [!!p.fromTheArchives, `From the archives: ${p.fromTheArchives?.title ?? ''}`],
     [!!p.whatsNew, "What's new"],
   ];
