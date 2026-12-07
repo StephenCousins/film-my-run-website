@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 import { prisma } from '@/lib/db';
 import { parseTimeToSeconds, secondsToTimeStr } from '@/lib/how-fast/comparisons';
-import { checkParkrunStructure } from '@/lib/how-fast/structure-monitor';
+import { checkParkrunStructure, findParkrunResultsTable } from '@/lib/how-fast/structure-monitor';
 
 const PARKRUN_BASE_URL = 'https://www.parkrun.org.uk/parkrunner';
 const SCRAPER_API_KEY = process.env.SCRAPER_API_KEY;
@@ -72,8 +72,78 @@ export function validateAthleteId(id: string): { valid: boolean; error?: string;
   return { valid: true, sanitized };
 }
 
-// Fetch HTML from parkrun (with optional ScraperAPI proxy)
+export const PARKRUN_BLOCKED_MESSAGE =
+  "parkrun is blocking our server right now, so we can't fetch live results. Previously saved results are still shown.";
+
+// True when parkrun has sent a block or challenge page instead of an athlete page: status 450,
+// its "Web Services Error" page, or any page with neither an athlete heading nor a results table.
+// A real athlete page that has lost its table (a genuine layout change) still has the heading, so
+// it is left for parseAthletePage to report as a structure problem.
+export function detectParkrunBlock(status: number, body: string): boolean {
+  if (status === 450) return true;
+  if (/web services error/i.test(body)) return true;
+
+  const $ = cheerio.load(body);
+  const hasAthleteHeading = $('h2').toArray().some(h2 => {
+    const text = $(h2).text();
+    return /\(A\d+\)/.test(text) || /all results/i.test(text) || $(h2).find('[title="parkrun ID"]').length > 0;
+  });
+  if (hasAthleteHeading) return false;
+  return findParkrunResultsTable($) === null;
+}
+
+function checkForBlock(status: number, body: string): string {
+  if (detectParkrunBlock(status, body)) throw new Error(PARKRUN_BLOCKED_MESSAGE);
+  return body;
+}
+
+// Fetch through our Railway relay (relay/parkrun), used because parkrun refuses the server's IP.
+// The relay always answers 200 when it reached parkrun, with parkrun's own status in x-parkrun-status.
+// Error messages never include the relay URL or secret.
+async function fetchViaRelay(athlete_id: string, relayUrl: string, secret: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${relayUrl.replace(/\/+$/, '')}/?id=${encodeURIComponent(athlete_id)}`, {
+      headers: { 'x-relay-token': secret },
+      signal: AbortSignal.timeout(55000),
+    });
+  } catch {
+    throw new Error('Could not reach the parkrun relay. Please try again later.');
+  }
+
+  if (response.status === 429) {
+    throw new Error('Our parkrun connection is busy, please try again shortly.');
+  }
+  if (!response.ok) {
+    throw new Error(`The parkrun relay failed (status ${response.status}). Please try again later.`);
+  }
+
+  const parkrunStatus = Number(response.headers.get('x-parkrun-status')) || 200;
+  if (parkrunStatus === 403) {
+    throw new Error('Access denied by parkrun. Please try again later.');
+  }
+  if (parkrunStatus === 404) {
+    throw new Error(`Athlete ID ${athlete_id} not found.`);
+  }
+  if (parkrunStatus === 450) {
+    throw new Error(PARKRUN_BLOCKED_MESSAGE);
+  }
+  if (parkrunStatus < 200 || parkrunStatus >= 300) {
+    throw new Error(`Failed to fetch data: ${parkrunStatus}`);
+  }
+
+  return checkForBlock(parkrunStatus, await response.text());
+}
+
+// Fetch HTML from parkrun: via the relay when PARKRUN_RELAY_URL and PARKRUN_RELAY_SECRET are both
+// set, otherwise directly (with optional ScraperAPI proxy)
 export async function fetchParkrunPage(athlete_id: string): Promise<string> {
+  const relayUrl = process.env.PARKRUN_RELAY_URL?.trim();
+  const relaySecret = process.env.PARKRUN_RELAY_SECRET?.trim();
+  if (relayUrl && relaySecret) {
+    return fetchViaRelay(athlete_id, relayUrl, relaySecret);
+  }
+
   const targetUrl = `${PARKRUN_BASE_URL}/${athlete_id}/all/`;
 
   let fetchUrl = targetUrl;
@@ -95,11 +165,15 @@ export async function fetchParkrunPage(athlete_id: string): Promise<string> {
     throw new Error(`Athlete ID ${athlete_id} not found.`);
   }
 
+  if (response.status === 450) {
+    throw new Error(PARKRUN_BLOCKED_MESSAGE);
+  }
+
   if (!response.ok) {
     throw new Error(`Failed to fetch data: ${response.status}`);
   }
 
-  return response.text();
+  return checkForBlock(response.status, await response.text());
 }
 
 // Parse the athlete page HTML
@@ -120,34 +194,10 @@ export function parseAthletePage(html: string): {
     name = h2.text().trim().replace(/\s*-\s*All Results.*/, '');
   }
 
-  // Find the "All Results" table
-  let resultsTable: ReturnType<typeof $> | null = null;
+  // Find the "All Results" table (caption, else Event + Time headers, else last sortable table)
+  const resultsTable = findParkrunResultsTable($);
 
-  $('table').each((_, table) => {
-    const caption = $(table).find('caption').text().trim().toLowerCase();
-    if (caption.includes('all') && caption.includes('result')) {
-      resultsTable = $(table);
-      return false;
-    }
-  });
-
-  // Fallback: find table with Event + Time headers
   if (!resultsTable) {
-    $('table').each((_, table) => {
-      const headers = $(table).find('thead th').map((_, el) => $(el).text().trim()).get();
-      if (headers.includes('Event') && headers.includes('Time')) {
-        resultsTable = $(table);
-        return false;
-      }
-    });
-  }
-
-  // Last resort: sortable table
-  if (!resultsTable) {
-    resultsTable = $('table.sortable').last();
-  }
-
-  if (!resultsTable || !resultsTable.length) {
     return {
       name,
       results: [],
