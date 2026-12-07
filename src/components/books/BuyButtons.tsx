@@ -25,6 +25,7 @@ export default function BuyButtons({ book }: { book: Book }) {
         ))}{' '}
         on Amazon.com
       </p>
+      <p className="mt-2 text-xs text-zinc-400">As an Amazon Associate I earn from qualifying purchases.</p>
     </div>
   );
 }
