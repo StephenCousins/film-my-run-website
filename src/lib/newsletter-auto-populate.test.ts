@@ -111,4 +111,19 @@ describe('autoPopulateNewsletter (whole draft)', () => {
     const p = await build();
     expect(p.news?.map((n) => n.url)).toEqual([`${BASE}/news/s2`, `${BASE}/news/s3`, `${BASE}/news/s4`]);
   });
+
+  it('never puts two stories about the same event in one issue (7 Dec 2026)', async () => {
+    const saved = db.stories;
+    db.stories = [
+      { title: "Cheptegei takes first marathon win in humid Shanghai as Tele claims women's race", slug: 'a', excerpt: 'one', image_url: null },
+      { title: 'Joshua Cheptegei wins Shanghai Marathon for first victory over 26.2 miles', slug: 'b', excerpt: 'two', image_url: null },
+      ...saved,
+    ];
+    try {
+      const p = await build();
+      expect(p.news?.map((n) => n.url)).toEqual([`${BASE}/news/a`, `${BASE}/news/s1`, `${BASE}/news/s2`]);
+    } finally {
+      db.stories = saved;
+    }
+  });
 });
