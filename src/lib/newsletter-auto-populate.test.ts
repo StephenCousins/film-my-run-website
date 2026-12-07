@@ -10,6 +10,7 @@ const day = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
 const post = (slug: string, daysAgo: number) => ({ title: slug, slug, excerpt: `${slug} excerpt`, featured_image: null, published_at: day(daysAgo) });
 const db = {
   issues: [] as { content: unknown }[],
+  issueQueries: [] as unknown[],
   posts: [post('new-race', 2), post('old-race', 400), post('older-race', 500)],
   stories: [
     { title: 'S1', slug: 's1', excerpt: 'one', image_url: null },
@@ -22,7 +23,7 @@ const db = {
 
 vi.mock('@/lib/db', () => ({
   prisma: {
-    newsletter_issues: { findMany: async () => db.issues },
+    newsletter_issues: { findMany: async (args: unknown) => (db.issueQueries.push(args), db.issues) },
     news_stories: { findMany: async () => db.stories },
     articles: { findMany: async () => [] },
     posts: {
@@ -43,7 +44,7 @@ vi.mock('@/lib/parkrun-db', () => ({
   formatTime: (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
 }));
 
-const { autoPopulateNewsletter, DEFAULT_SUBJECT, bookForWeek } = await import('./newsletter-auto-populate');
+const { autoPopulateNewsletter, DEFAULT_SUBJECT, bookForWeek, usedPostUrls, pickArchivePost } = await import('./newsletter-auto-populate');
 const { checkIssue } = await import('./newsletter/checks');
 const { buildNewsletterHtml } = await import('./newsletter-template');
 
@@ -53,6 +54,7 @@ const build = () => autoPopulateNewsletter({ subject: DEFAULT_SUBJECT }, BASE, t
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   db.issues = [];
+  db.issueQueries = [];
   db.parkrunDaysAgo = 2;
   vi.stubGlobal('fetch', async (url: string) =>
     url.includes('youtube.com/feeds')
@@ -110,5 +112,56 @@ describe('autoPopulateNewsletter (whole draft)', () => {
     db.issues = [{ content: { news: [{ url: `${BASE}/news/s1` }] } }];
     const p = await build();
     expect(p.news?.map((n) => n.url)).toEqual([`${BASE}/news/s2`, `${BASE}/news/s3`, `${BASE}/news/s4`]);
+  });
+});
+
+describe('From the Archives never repeats a recent post', () => {
+  const url = (slug: string) => `${BASE}/blog/${slug}`;
+  const issue = (lead?: string, archive?: string) => ({
+    content: { ...(lead && { blogPost: { url: url(lead) } }), ...(archive && { fromTheArchives: { url: url(archive) } }) },
+  });
+  const posts = ['a', 'b', 'c', 'd'].map((slug) => ({ slug })); // newest first
+  const pick = (issues: { content: unknown }[], lead?: string) =>
+    pickArchivePost(posts, usedPostUrls(issues), lead && url(lead), BASE)?.slug;
+
+  it('picks the newest post when none has been used', () => {
+    expect(pick([])).toBe('a');
+  });
+
+  it("skips last issue's lead post", () => {
+    expect(pick([issue('a')])).toBe('b');
+  });
+
+  it('skips the archive pick from five issues ago', () => {
+    expect(pick([issue(), issue(), issue(), issue(), issue(undefined, 'a')])).toBe('b');
+  });
+
+  it("skips this issue's own lead post", () => {
+    expect(pick([], 'a')).toBe('b');
+  });
+
+  it('when every post was used recently, picks the one used longest ago', () => {
+    // newest issue first: d last week, b two weeks ago, a three, c four (and this issue's lead never counts)
+    expect(pick([issue('d'), issue(undefined, 'b'), issue('a'), issue(undefined, 'c')])).toBe('c');
+    expect(pick([issue('d'), issue(undefined, 'b'), issue('c'), issue(undefined, 'a')], 'a')).toBe('c');
+  });
+
+  it('remembers how many issues ago each post was last used', () => {
+    expect([...usedPostUrls([issue('a', 'b'), issue('c', 'a')])]).toEqual([[url('a'), 0], [url('b'), 0], [url('c'), 1]]);
+  });
+
+  it("the 7 Dec 2026 case: last week's lead is not this week's archive post", async () => {
+    db.issues = [issue('old-race')];
+    const p = await build();
+    expect(p.blogPost?.url).toBe(url('new-race'));
+    expect(p.fromTheArchives?.url).toBe(url('older-race'));
+  });
+
+  it('draft issues count too, and the issues are read once', async () => {
+    db.issues = [{ content: { ...issue(undefined, 'old-race').content } }]; // a staged draft looks the same
+    const p = await build();
+    expect(p.fromTheArchives?.url).toBe(url('older-race'));
+    expect(db.issueQueries).toHaveLength(1);
+    expect(JSON.stringify(db.issueQueries[0])).not.toMatch(/status/);
   });
 });
