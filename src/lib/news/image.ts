@@ -84,6 +84,27 @@ export async function brandedCard(headline: string): Promise<Buffer> {
   return sharp(bg).resize(W, H, { fit: 'cover' }).composite([{ input: svg }]).webp({ quality: 85 }).toBuffer();
 }
 
+/**
+ * A title card, not a photo: text on a flat background (Ultramarathon Database's og:image, 7 Dec 2026).
+ * Shrunk to 96x54 with 16 levels per channel, a card has one colour over half the frame and 95% of it
+ * in at most 24 colours. Measured on all 173 stored news images: cards 0.63-0.82 and 13-17 colours;
+ * the flattest real photo (an overhead track shot, story 149) 0.45 and 32 colours.
+ */
+export async function looksLikeTextCard(buf: Buffer): Promise<boolean> {
+  const { data } = await sharp(buf).resize(96, 54, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const counts = new Map<number, number>();
+  for (let i = 0; i < data.length; i += 3) {
+    const k = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const n = data.length / 3;
+  const sorted = [...counts.values()].sort((a, b) => b - a);
+  let covered = 0;
+  let colours = 0;
+  for (const c of sorted) { covered += c; colours++; if (covered >= 0.95 * n) break; }
+  return sorted[0] / n >= 0.5 && colours <= 24;
+}
+
 /** The source photo and its original width (before stampImage resizes it to 1200x675). */
 async function download(url: string, fetchFn: typeof fetch): Promise<{ buf: Buffer; width: number } | null> {
   try {
@@ -103,6 +124,7 @@ async function download(url: string, fetchFn: typeof fetch): Promise<{ buf: Buff
     // graphic". Tighten, or replace with real content detection, if genuine photos get rejected.
     const aspect = w / (h || 1);
     if (aspect < 1.0 || aspect > 2.5) return null;
+    if (await looksLikeTextCard(buf)) return null;
     return { buf, width: w };
   } catch {
     return null;

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
-import { brandedCard, creditLine, stampImage, storyImage } from './image';
+import { brandedCard, creditLine, looksLikeTextCard, stampImage, storyImage } from './image';
 import type { Bundle, Candidate } from './types';
 
 const photo = readFileSync(new URL('./fixtures/photo.jpg', import.meta.url));
@@ -25,10 +25,11 @@ function bundle(items: Candidate[]): Bundle {
   return { key: 'k', headline: 'UTMB 2026', items, verdicts: [], alreadyCovered: false };
 }
 
+/** Random noise, so it reads as a photo: a flat grey square is exactly what looksLikeTextCard rejects. */
 async function fakeImage(width: number, height: number): Promise<Buffer> {
-  return sharp({ create: { width, height, channels: 3, background: { r: 120, g: 120, b: 120 } } })
-    .jpeg()
-    .toBuffer();
+  const raw = Buffer.alloc(width * height * 3);
+  for (let i = 0; i < raw.length; i++) raw[i] = Math.floor(Math.random() * 256);
+  return sharp(raw, { raw: { width, height, channels: 3 } }).jpeg().toBuffer();
 }
 
 function fakeResponse(opts: { ok?: boolean; contentType?: string | null; body?: Buffer; contentLength?: string | null }) {
@@ -146,6 +147,24 @@ describe('storyImage', () => {
     const upload = vi.fn().mockResolvedValue('card-url');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
     expect(result.credit).toBeNull();
+  });
+
+  it('tells a text title card from a photo, flat ones included (7 Dec 2026)', async () => {
+    expect(await looksLikeTextCard(readFileSync(new URL('./fixtures/text-card.jpg', import.meta.url)))).toBe(true);
+    expect(await looksLikeTextCard(await brandedCard('UTMB 2026'))).toBe(true);
+    expect(await looksLikeTextCard(photo)).toBe(false);
+    expect(await looksLikeTextCard(readFileSync(new URL('./fixtures/flat-track-photo.jpg', import.meta.url)))).toBe(false);
+  });
+
+  it('skips a source whose image is a text card and uses the next source photo', async () => {
+    const card = readFileSync(new URL('./fixtures/text-card.jpg', import.meta.url));
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(fakeResponse({ body: card }))
+      .mockResolvedValueOnce(fakeResponse({ body: photo }));
+    const upload = vi.fn().mockResolvedValue('url');
+    const items = [candidate({ source: 'Ultramarathon Database' }), candidate({ source: 'FatMarathoner', imageUrl: 'https://example.com/2.jpg' })];
+    const result = await storyImage(bundle(items), 'slug', { fetch: fetchFn, upload });
+    expect(result.credit).toBe('Photo: FatMarathoner');
   });
 
   it('rejects a banner outside the photo aspect-ratio band', async () => {
