@@ -9,6 +9,7 @@ import { storyImage } from './image';
 import { isStale, pickBundles, slugBase, STORY_ESTIMATE_USD, uniqueSlug, withinCeiling } from './plan';
 import { nearCopyPhrases, ruleProblems, tidyPunctuation } from './rules';
 import { moreCoverage } from './search';
+import { sameEventAs } from './same-event';
 import { gapBundle, gapsToFill, mustCoverFor, mustCoverNote } from './must-cover';
 import { runnerCandidates, RUNNER_FILE_SOURCE } from '@/lib/runners/runner-file';
 import { autoProfiles } from '@/lib/runners/auto';
@@ -59,6 +60,11 @@ export interface RunDeps {
   /** Slugs of news_stories rows created in the last 14 days, used to catch a same-event duplicate before it publishes as -2. */
   recentSlugs: (now: Date) => Promise<Set<string>>;
   markSeen: (items: Seen[]) => Promise<void>;
+  /**
+   * Is this bundle the same event as one of these titles (recent stories, plus those published
+   * earlier in this run)? The matching title, or null. Fails open: null if the check fails.
+   */
+  sameEvent: (b: Bundle, titles: string[]) => Promise<{ match: string | null; costUsd: number }>;
 }
 
 const esc = (p: string) => p.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!);
@@ -128,6 +134,7 @@ const liveDeps: RunDeps = {
       await prisma.news_items.upsert({ where: { article_id: c.articleId }, update: { verdict, bundle_key: bundleKey }, create: { article_id: c.articleId, url: c.url, source: c.source, verdict, bundle_key: bundleKey } });
     }
   },
+  sameEvent: (b, titles) => sameEventAs(b, titles),
 };
 
 /** A dry run keeps its images next to its stories instead of uploading them. */
@@ -207,7 +214,8 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
     else if (!passesSort(verdict)) log.sortedOut.push({ url: c.url, type: verdict?.type ?? 'other', confidence: verdict?.confidence ?? 0 });
   }
   const passed = sorted.filter((s): s is { c: Candidate; v: Verdict } => passesSort(s.v));
-  const grouped = await d.group(passed, await d.recentHeadlines(now));
+  const recentHeadlines = await d.recentHeadlines(now);
+  const grouped = await d.group(passed, recentHeadlines);
   log.costUsd += grouped.costUsd;
 
   // Anything not decided this run stays unseen, so tomorrow's run looks at it again:
@@ -254,6 +262,9 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
   const monthBefore = await d.monthSpentUsd(now);
   const people: string[] = [];
   const publishedIds: number[] = [];
+  // Titles this run has published (or, on a dry run, would have): the same-event check below
+  // compares each later story with them as well as with the last 14 days' stories.
+  const publishedThisRun: string[] = [];
   for (const b of picked) {
     if (log.stoppedByCeiling || !withinCeiling(monthBefore + log.costUsd, STORY_ESTIMATE_USD)) {
       log.stoppedByCeiling = true;
@@ -263,6 +274,16 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
     let story: StoryToPublish | null = null;
     try {
       await markSeen(bundleSeen(b));
+      // The same event as a recent story, or as one this run has just published? The grouper can
+      // split one event in two (7 Dec 2026: two stories on Cheptegei's Shanghai Marathon win a
+      // minute apart, with different titles, so the slug check below missed it). One short, cheap
+      // question before the costly writing; if it fails, the story goes ahead.
+      const same = await d.sameEvent(b, [...recentHeadlines, ...publishedThisRun]);
+      log.costUsd += same.costUsd;
+      if (same.match) {
+        log.notPublished.push({ headline: b.headline, reason: `same event as: ${same.match}` });
+        continue;
+      }
       // Our own runner files first: facts the writer can use without a web search.
       b.items.push(...(await d.runnerFiles(b).catch((e) => { console.error('runnerFiles failed:', e); return []; })));
       // Its own source unreadable or alone: look for other sites' reports first (after
@@ -349,6 +370,7 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
       }
       await save(`${slug}.json`, story);
       log.published.push({ slug, title: story.title });
+      publishedThisRun.push(story.title);
       people.push(...(story.people ?? []));
     } catch (e) {
       log.notPublished.push({ headline: b.headline, reason: `error: ${errorText(e)}` });
