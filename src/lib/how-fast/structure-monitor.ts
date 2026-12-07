@@ -1,6 +1,36 @@
 import type { CheerioAPI } from 'cheerio';
 import { prisma } from '@/lib/db';
 
+const normaliseText = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+// Find parkrun's "All Results" table, the same way the parser does: caption mentioning "all" and
+// "result", else a table headed Event + Time, else the last sortable table. The page has other
+// tables first (Summary Stats, Annual Achievements), so never just take the first table.
+export function findParkrunResultsTable($: CheerioAPI) {
+  let found: ReturnType<CheerioAPI> | null = null;
+
+  $('table').each((_, table) => {
+    const caption = normaliseText($(table).find('caption').text()).toLowerCase();
+    if (caption.includes('all') && caption.includes('result')) {
+      found = $(table);
+      return false;
+    }
+  });
+
+  if (!found) {
+    $('table').each((_, table) => {
+      const headers = $(table).find('thead th').map((_, el) => normaliseText($(el).text())).get();
+      if (headers.includes('Event') && headers.includes('Time')) {
+        found = $(table);
+        return false;
+      }
+    });
+  }
+
+  const table: ReturnType<CheerioAPI> = found ?? $('table.sortable').last();
+  return table.length ? table : null;
+}
+
 interface StructureCheck {
   passed: boolean;
   alertType: string;
@@ -24,21 +54,8 @@ export function checkParkrunStructure($: CheerioAPI, html: string): void {
   }
 
   // Check for results table
-  let hasResultsTable = false;
-  $('table').each((_, table) => {
-    const caption = $(table).find('caption').text().trim().toLowerCase();
-    if (caption.includes('all') && caption.includes('result')) {
-      hasResultsTable = true;
-      return false;
-    }
-    const headers = $(table).find('thead th').map((_, el) => $(el).text().trim()).get();
-    if (headers.includes('Event') && headers.includes('Time')) {
-      hasResultsTable = true;
-      return false;
-    }
-  });
-
-  if (!hasResultsTable && !$('table.sortable').length) {
+  const resultsTable = findParkrunResultsTable($);
+  if (!resultsTable) {
     checks.push({
       passed: false,
       alertType: 'missing_table',
@@ -47,9 +64,9 @@ export function checkParkrunStructure($: CheerioAPI, html: string): void {
     });
   }
 
-  // Check table has 5+ columns per row
-  const firstDataRow = $('table').first().find('tr').eq(1);
-  if (firstDataRow.length) {
+  // Check the results table has 5+ columns per row
+  const firstDataRow = resultsTable ? resultsTable.find('tr').eq(1) : null;
+  if (firstDataRow?.length) {
     const cellCount = firstDataRow.find('td').length;
     if (cellCount > 0 && cellCount < 5) {
       checks.push({
@@ -62,8 +79,8 @@ export function checkParkrunStructure($: CheerioAPI, html: string): void {
   }
 
   // Check for DD/MM/YYYY date format in first result
-  const dateCell = $('table').find('tr').eq(1).find('td').eq(1);
-  if (dateCell.length) {
+  const dateCell = firstDataRow ? firstDataRow.find('td').eq(1) : null;
+  if (dateCell?.length) {
     const dateText = dateCell.text().trim();
     if (dateText && !/^\d{2}\/\d{2}\/\d{4}$/.test(dateText)) {
       checks.push({
