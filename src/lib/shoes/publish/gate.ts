@@ -8,6 +8,7 @@ import { fetchPage } from '../html';
 import { pageNamesExactModel } from '../pageMatch';
 import { toBrandPage } from './brandPage';
 
+// `reviews_lt_2` remains for candidates held by older runs; it is no longer a publishing gate.
 export type HoldReason = 'brand_unresolved' | 'no_brand_page' | 'too_old' | 'reviews_lt_2' | 'bad_taxonomy' | 'specs_unparseable';
 
 export interface CandidateInput {
@@ -149,7 +150,6 @@ export async function evaluate(
   if (releaseDate && releaseDate < cutoff && !ignore.has('too_old')) return { publish: false, reasons: ['too_old'], partial: partialPage };
 
   const reviews = await deps.fetchReviewsForShoe(c.brand.name, c.model);
-  if (reviews.length < 2 && !ignore.has('reviews_lt_2')) return { publish: false, reasons: ['reviews_lt_2'], partial: { ...partialPage, reviews } };
 
   let specs: ParsedSpecs;
   try {

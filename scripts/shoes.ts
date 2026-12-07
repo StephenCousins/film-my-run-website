@@ -274,8 +274,8 @@ function parseCategory(raw: string | undefined): ShoeCategory | undefined {
 }
 
 /**
- * Owner-curated add. The same gate as a user suggestion (too_old and
- * reviews_lt_2 lifted), plus no_brand_page when asked, for brands whose
+ * Owner-curated add. The same gate as a user suggestion (too_old lifted),
+ * plus no_brand_page when asked, for brands whose
  * English site is thin or refuses server fetches; those shoes are proved by
  * an importer's page or, failing that, published on search snippets alone.
  * Published as origin seed with no candidate row, like the seed catalogue.
@@ -298,7 +298,7 @@ async function add(opts: AddOpts): Promise<void> {
       .find(s => isSameLine(s.model, model) && parseModelVersion(s.model).versionNum === version);
   if (existing) throw new Error(`${brand.name} ${model} is already in the catalogue as ${existing.slug}`);
 
-  const override: HoldReason[] = ['too_old', 'reviews_lt_2', ...(opts.liftNoBrandPage ? ['no_brand_page' as const] : [])];
+  const override: HoldReason[] = ['too_old', ...(opts.liftNoBrandPage ? ['no_brand_page' as const] : [])];
   const input: CandidateInput = { id: 0, slug, brand, model, evidence: { sources: [] } };
   // --terrain/--category go into the gate rather than onto its result: the parser's taxonomy check runs first and would hold bad_taxonomy on the LLM's value.
   const gate = await evaluate(input, undefined, { override, specs: { ...(terrain ? { terrain } : {}), ...(category ? { category } : {}) } });

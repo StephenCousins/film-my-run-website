@@ -178,7 +178,10 @@ export function liveDeps(dryRun: boolean): WeeklyDeps {
       const cutoff = new Date(Date.now() - STALE_REVIEW_DAYS * 24 * 60 * 60 * 1000);
       const rows = await prisma.shoes.findMany({
         where: { OR: [{ last_reviewed: null }, { last_reviewed: { lt: cutoff } }] },
-        orderBy: { last_reviewed: { sort: 'asc', nulls: 'first' } },
+        orderBy: [
+          { shoe_reviews: { _count: 'asc' } },
+          { last_reviewed: { sort: 'asc', nulls: 'first' } },
+        ],
         take: limit,
         select: SHOE_REF_SELECT,
       });

@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
 
         streamLine(controller, { step: 'reviews', message: `Checking ${brand.domain} and fetching reviews...` });
         const input: CandidateInput = { id: 0, slug, brand, model, evidence: { sources: [] } };
-        const gate = await evaluate(input, undefined, { override: ['too_old', 'reviews_lt_2'] });
+        const gate = await evaluate(input, undefined, { override: ['too_old'] });
         if (!gate.publish) {
           const message = gate.reasons.includes('no_brand_page')
             ? `Couldn't find the "${brand.name} ${model}" on ${brand.domain}, so it wasn't added`

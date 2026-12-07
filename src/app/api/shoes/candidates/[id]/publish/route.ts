@@ -80,7 +80,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     // Evidence is a JSON column; a malformed blob must not 500 the click (weekly.ts reads it the same way).
     const sources = (c.evidence as { sources?: CandidateInput['evidence']['sources'] } | null)?.sources ?? [];
     const input: CandidateInput = { id: c.id, slug: c.slug, brand, model: c.model_text, evidence: { sources: Array.isArray(sources) ? sources : [] } };
-    const r = await evaluate(input, undefined, { override: ['too_old', 'reviews_lt_2'] });
+    const r = await evaluate(input, undefined, { override: ['too_old'] });
     if (!r.publish) return text(`Still held: ${r.reasons.join(', ')}`, 409);
 
     const p = await publishCandidate(input, r);

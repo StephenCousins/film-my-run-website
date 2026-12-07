@@ -38,7 +38,8 @@ runnable by hand via `workflow_dispatch` or `npm run shoes -- run-weekly`.
    up to `maxPublish` (10/run). Each publish immediately attempts an image
    find+store for that shoe.
 4. **Refresh reviews** for up to `maxStaleRefresh` (10) shoes not reviewed in
-   30 days (`STALE_REVIEW_DAYS`).
+   30 days (`STALE_REVIEW_DAYS`), prioritising shoes with fewer expert review
+   scores and then the oldest review attempt.
 5. **Audit images** — HEAD every stored image, clear dead ones.
 6. **Backfill images** — a separate pass, up to `maxImages` (10), over shoes
    still missing an R2 image (published without one, or an old hotlink from
@@ -240,7 +241,7 @@ the paid calls):
 | 1 | Brand resolved | `brand_unresolved` | the LLM/alias match succeeds on a later run (rare without re-discovery) |
 | 2 | Brand's own site has a product page naming the exact model **and** version — asked through the brand's storefront adapter where there is one, else a Brave `site:` search; if the brand site refuses the fetch (or has no page and the brand has curated importers), a retailer page that does (see below) | `no_brand_page` | the brand publishes that page, or a retailer lists it |
 | 3 | Release date (brand JSON-LD `releaseDate`, else earliest review date; **unknown passes**) within 15 months (`MAX_AGE_MONTHS`) | `too_old` | never on its own — lift via "Publish anyway" (see Digest) |
-| 4 | ≥2 review sources found (the review sites' own lookups first, one Brave search only if they gave fewer than two — see "Site adapters") | `reviews_lt_2` | a third review site covers it; or "Publish anyway" |
+| 4 | Search for available reviews (the review sites' own lookups first, one Brave search when needed — see "Site adapters"); zero reviews leaves the score blank but does not block publication | — | weekly review refresh adds scores when sources publish them |
 | 5 | Specs parse (LLM) into valid taxonomy (`ShoeTerrain`/`ShoeCategory`) | `bad_taxonomy` | the brand page's text becomes parseable |
 | 5 | Specs otherwise fail to parse | `specs_unparseable` | same |
 
@@ -270,9 +271,8 @@ Which page proved the shoe (`brandPage: { url, title, source }`) is stored
 in the candidate's evidence on hold and on publish.
 
 A held candidate is **re-evaluated every week** the gate runs, so a hold
-clears itself once its cause does — no manual action needed except for
-`too_old`/`reviews_lt_2`, which the gate will never lift on its own (that's
-the point of those two checks).
+clears itself once its cause does. `reviews_lt_2` may remain on candidates
+held by older runs; it is a legacy reason and no longer blocks publication.
 
 Before any of this, a candidate whose slug already matches an existing
 `shoes` row skips the gate entirely: it's linked to that shoe (`status:
@@ -320,8 +320,8 @@ RTINGS already has that slot. Adding `rtings` to the enum is a migration.
 ### User suggestions
 
 `POST /api/shoes/add` runs a signed-in user's free-text query through the
-**same gate**, with `too_old` and `reviews_lt_2` pre-overridden (a person
-asking for an older or under-reviewed shoe by name still wants it; `no_brand_page`,
+**same gate**, with `too_old` pre-overridden (a person asking for an older shoe
+by name still wants it; `no_brand_page`,
 `bad_taxonomy`/`specs_unparseable` and `brand_unresolved` still hold it). Limits
 per user per day: **5 published, 10 attempts** (held/rejected/errored all
 count as an attempt) — in-process, so a deploy resets the counters.
@@ -366,8 +366,8 @@ nothing lifts that automatically. The owner adds those by hand:
 npm run shoes -- add --brand "Li-Ning" --model "Feidian 6 Elite" --lift-no-brand-page
 ```
 
-`add` runs the same gate as a user suggestion (`too_old` and `reviews_lt_2`
-lifted); `--lift-no-brand-page` also lifts `no_brand_page`. The retailers
+`add` runs the same gate as a user suggestion (`too_old` lifted);
+`--lift-no-brand-page` also lifts `no_brand_page`. The retailers
 are still searched, and if nothing names the shoe the pass has
 `brandPage: null`: the specs are parsed from web-search snippets
 (`"<brand> <model>" running shoe specs`, five results) instead of a page, and
@@ -472,8 +472,7 @@ keyed by `CRON_SECRET` (`publishToken`/`verifyPublishToken`, constant-time
 compared). `GET /api/shoes/candidates/[id]/publish?token=…` shows a
 confirmation page (a mail client's link-scanner following the GET must not
 publish anything); the page's form `POST`s the same token, which re-runs the
-gate with `too_old` and `reviews_lt_2` overridden — the same two holds the
-`/api/shoes/add` user path lifts. Every other hold (`brand_unresolved`,
+gate with `too_old` overridden. Every other hold (`brand_unresolved`,
 `no_brand_page`, `bad_taxonomy`, `specs_unparseable`) still blocks it; an
 already-published or already-rejected candidate returns a plain message
 instead of a form. The only path that lifts `no_brand_page` is the CLI
@@ -641,8 +640,8 @@ genuinely have nothing that clears the filters or the vision check — check
   linked on the next run, since its slug now exists).
 - `too_old`: will never clear itself by design. Use "Publish anyway" from the
   digest email, or `POST` the same signed link if you kept it.
-- `reviews_lt_2`: clears itself once a third review source is found on a
-  later run, or use "Publish anyway".
+- `reviews_lt_2`: legacy hold from older runs; the next weekly evaluation no
+  longer blocks publication for missing reviews.
 - `bad_taxonomy` / `specs_unparseable`: the brand page's text isn't giving the
   LLM a clean spec read. Check `findBrandProductPage(brand, model)` returns a
   real product page, not a category/listing page; re-run once it does.

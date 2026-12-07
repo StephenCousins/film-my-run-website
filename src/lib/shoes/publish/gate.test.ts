@@ -109,10 +109,9 @@ describe('evaluate', () => {
     expect(r.publish).toBe(true);
     expect(r).toMatchObject({ releaseDate: null });
   });
-  it('holds reviews_lt_2 and keeps the brand page as partial evidence', async () => {
+  it('publishes with fewer than two review sources', async () => {
     const r = await evaluate(cand(), { ...ok(), fetchReviewsForShoe: async () => [review('runrepeat')] });
-    expect(r).toMatchObject({ publish: false, reasons: ['reviews_lt_2'], partial: { brandPage: page } });
-    if (!r.publish) expect(r.partial.reviews).toHaveLength(1);
+    expect(r).toMatchObject({ publish: true, brandPage: page, reviews: [review('runrepeat')] });
   });
   it('holds bad_taxonomy when specs throw it', async () => {
     const r = await evaluate(cand(), { ...ok(), parseShoeSpecs: async () => { throw new Error('bad_taxonomy'); } });
@@ -138,8 +137,8 @@ describe('evaluate', () => {
     expect(seen!.context).toContain('Clifton 10 Weight 250g, drop 5mm');
     expect(seen!.context).not.toContain('var x');
   });
-  it('override lets too_old and reviews_lt_2 through', async () => {
-    const r = await evaluate(cand(), { ...ok(), fetchReviewsForShoe: async () => [], findBrandProductPage: async () => found({ ...page, releaseDate: new Date('2020-01-01') }) }, { override: ['too_old', 'reviews_lt_2'] });
+  it('publishes with no reviews when too_old is overridden', async () => {
+    const r = await evaluate(cand(), { ...ok(), fetchReviewsForShoe: async () => [], findBrandProductPage: async () => found({ ...page, releaseDate: new Date('2020-01-01') }) }, { override: ['too_old'] });
     expect(r.publish).toBe(true);
     if (r.publish) expect(r.reviews).toHaveLength(0);
   });

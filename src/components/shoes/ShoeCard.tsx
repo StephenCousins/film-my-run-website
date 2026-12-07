@@ -161,6 +161,11 @@ export default function ShoeCard({ shoe, rank }: { shoe: Shoe; rank: number | nu
               {shoe.reviewCount} source{shoe.reviewCount !== 1 ? 's' : ''}
             </span>
           )}
+          {shoe.reviewCount === 0 && (
+            <span className="text-xs text-[#a1a1aa] mb-1 leading-none ml-auto">
+              No expert reviews yet
+            </span>
+          )}
         </div>
         {shoe.avgScore !== null && <ScoreBar score={shoe.avgScore} />}
 
