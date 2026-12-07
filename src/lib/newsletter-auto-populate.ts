@@ -129,16 +129,25 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
-/** Get article GUIDs/links that appeared in recent newsletter issues */
-async function getRecentlyUsedArticleLinks(limit: number = 4): Promise<Set<string>> {
-  const recentIssues = await prisma.newsletter_issues.findMany({
+/** A saved issue (sent or draft); content is the JSON payload. */
+type SavedIssue = { content: unknown };
+
+/** How many past issues each "don't repeat" check looks back over. */
+const RECENT_ISSUES = 12;
+
+/** The last few issues, newest first, drafts included (sent_at is when the issue was created). Read once per build. */
+async function getRecentIssues(limit: number = RECENT_ISSUES): Promise<SavedIssue[]> {
+  return prisma.newsletter_issues.findMany({
     orderBy: { sent_at: 'desc' },
     take: limit,
     select: { content: true },
   });
+}
 
+/** News links that appeared in the newest `limit` issues */
+function recentlyUsedArticleLinks(issues: SavedIssue[], limit: number = 4): Set<string> {
   const usedLinks = new Set<string>();
-  for (const issue of recentIssues) {
+  for (const issue of issues.slice(0, limit)) {
     const content = issue.content as Record<string, unknown>;
     const news = content?.news as Array<{ url?: string }> | undefined;
     if (Array.isArray(news)) {
@@ -150,23 +159,51 @@ async function getRecentlyUsedArticleLinks(limit: number = 4): Promise<Set<strin
   return usedLinks;
 }
 
-/** Get slugs/URLs used for a specific section in recent issues */
-async function getRecentlyUsedUrls(sectionKey: string, urlField: string, limit: number = 8): Promise<Set<string>> {
-  const recentIssues = await prisma.newsletter_issues.findMany({
-    orderBy: { sent_at: 'desc' },
-    take: limit,
-    select: { content: true },
-  });
+/** URLs used for one section in the newest `limit` issues */
+function recentlyUsedUrls(issues: SavedIssue[], sectionKey: string, urlField: string, limit: number = 8): Set<string> {
+  return new Set(usedPostUrls(issues.slice(0, limit), [sectionKey], urlField).keys());
+}
 
-  const usedUrls = new Set<string>();
-  for (const issue of recentIssues) {
-    const content = issue.content as Record<string, unknown>;
-    const section = content?.[sectionKey] as Record<string, unknown> | undefined;
-    if (section && typeof section[urlField] === 'string') {
-      usedUrls.add(section[urlField] as string);
+/** The sections of an issue that link to one of Stephen's blog posts. */
+export const POST_SECTIONS = ['blogPost', 'fromTheArchives'];
+
+/**
+ * Every URL used in the given sections of these issues (newest issue first), with how many issues ago it was
+ * last used: 0 means the newest issue. Exported for the test.
+ */
+export function usedPostUrls(issues: SavedIssue[], keys: string[] = POST_SECTIONS, urlField: string = 'url'): Map<string, number> {
+  const used = new Map<string, number>();
+  issues.forEach((issue, issuesAgo) => {
+    const content = issue.content as Record<string, unknown> | null;
+    for (const key of keys) {
+      const section = content?.[key] as Record<string, unknown> | undefined;
+      const url = section?.[urlField];
+      if (typeof url === 'string' && !used.has(url)) used.set(url, issuesAgo);
     }
+  });
+  return used;
+}
+
+/**
+ * Choose the archive post. Never this issue's lead post. Otherwise the newest post not used as a lead or
+ * archive pick in recent issues; if every one has been used, the one used longest ago (so we don't keep
+ * repeating the same post). `posts` must be newest first. Exported for the test.
+ */
+export function pickArchivePost<T extends { slug: string }>(
+  posts: T[],
+  used: Map<string, number>,
+  leadUrl: string | undefined,
+  baseUrl: string
+): T | undefined {
+  const toUrl = (p: T) => `${baseUrl}/blog/${p.slug}`;
+  const ok = posts.filter((p) => toUrl(p) !== leadUrl);
+  const fresh = ok.find((p) => !used.has(toUrl(p)));
+  if (fresh) return fresh;
+  let best: T | undefined;
+  for (const p of ok) {
+    if (!best || (used.get(toUrl(p)) ?? 0) > (used.get(toUrl(best)) ?? 0)) best = p;
   }
-  return usedUrls;
+  return best;
 }
 
 /** Pick a content pool item by category, using least-recently-used rotation */
@@ -206,9 +243,10 @@ async function pickFromPool(
 /** Once true (go-live), pull the newsletter's news section from our own published stories. */
 async function autoPopulateNewsFromOurStories(
   payload: NewsletterPayload,
-  baseUrl: string
+  baseUrl: string,
+  recent: SavedIssue[]
 ): Promise<void> {
-  const usedLinks = await getRecentlyUsedArticleLinks(4);
+  const usedLinks = recentlyUsedArticleLinks(recent, 4);
 
   const stories = await prisma.news_stories.findMany({
     where: { status: 'published' },
@@ -234,16 +272,17 @@ async function autoPopulateNewsFromOurStories(
 
 async function autoPopulateNews(
   payload: NewsletterPayload,
-  baseUrl: string
+  baseUrl: string,
+  recent: SavedIssue[]
 ): Promise<void> {
   if (payload.news && payload.news.length > 0) return;
 
   if (NEWS_PAGE_OURS_ONLY) {
-    await autoPopulateNewsFromOurStories(payload, baseUrl);
+    await autoPopulateNewsFromOurStories(payload, baseUrl, recent);
     return;
   }
 
-  const usedLinks = await getRecentlyUsedArticleLinks(4);
+  const usedLinks = recentlyUsedArticleLinks(recent, 4);
 
   // Fetch recent articles, excluding previously sent ones
   const recentArticles = await prisma.articles.findMany({
@@ -271,11 +310,12 @@ async function autoPopulateNews(
 
 async function autoPopulateBlogPost(
   payload: NewsletterPayload,
-  baseUrl: string
+  baseUrl: string,
+  recent: SavedIssue[]
 ): Promise<void> {
   if (payload.blogPost) return;
 
-  const usedUrls = await getRecentlyUsedUrls('blogPost', 'url', 8);
+  const usedUrls = recentlyUsedUrls(recent, 'blogPost', 'url', 8);
 
   const posts = await prisma.posts.findMany({
     where: {
@@ -299,7 +339,8 @@ async function autoPopulateBlogPost(
 }
 
 async function autoPopulateVideo(
-  payload: NewsletterPayload
+  payload: NewsletterPayload,
+  recent: SavedIssue[]
 ): Promise<void> {
   if (payload.videoOfTheWeek) return;
 
@@ -314,7 +355,7 @@ async function autoPopulateVideo(
     return;
   }
 
-  const usedUrls = await getRecentlyUsedUrls('videoOfTheWeek', 'url', 8);
+  const usedUrls = recentlyUsedUrls(recent, 'videoOfTheWeek', 'url', 8);
 
   const races = await prisma.races.findMany({
     where: {
@@ -349,11 +390,14 @@ async function autoPopulateVideo(
 
 async function autoPopulateArchives(
   payload: NewsletterPayload,
-  baseUrl: string
+  baseUrl: string,
+  recent: SavedIssue[]
 ): Promise<void> {
   if (payload.fromTheArchives) return;
 
-  const usedUrls = await getRecentlyUsedUrls('fromTheArchives', 'url', 12);
+  // Skip posts that were the lead or the archive pick in any recent issue, not just earlier archive picks
+  // (7 Dec 2026 re-ran the 30 Nov lead as its archive post).
+  const used = usedPostUrls(recent);
   const sixMonthsAgo = new Date();
   sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
@@ -364,13 +408,12 @@ async function autoPopulateArchives(
       published_at: { lt: sixMonthsAgo },
     },
     orderBy: { published_at: 'desc' },
-    take: 30,
+    take: 200, // plenty, so the rotation doesn't run out of unused posts
     select: { title: true, slug: true, excerpt: true, featured_image: true },
   });
 
   // Never the same post as this issue's latest post (issue #49 had it twice).
-  const ok = posts.filter((p) => `${baseUrl}/blog/${p.slug}` !== payload.blogPost?.url);
-  const post = ok.find((p) => !usedUrls.has(`${baseUrl}/blog/${p.slug}`)) || ok[0];
+  const post = pickArchivePost(posts, used, payload.blogPost?.url, baseUrl);
   if (!post) return;
 
   payload.fromTheArchives = {
@@ -552,17 +595,20 @@ export async function autoPopulateNewsletter(
   baseUrl: string,
   dryRun: boolean = false
 ): Promise<NewsletterPayload> {
+  // The last few issues (drafts too), read once and shared by every "don't repeat" check below.
+  const recent = await getRecentIssues();
+
   // Auto-populate all sections in parallel where possible
   await Promise.all([
-    autoPopulateNews(payload, baseUrl),
-    autoPopulateBlogPost(payload, baseUrl),
-    autoPopulateVideo(payload),
+    autoPopulateNews(payload, baseUrl, recent),
+    autoPopulateBlogPost(payload, baseUrl, recent),
+    autoPopulateVideo(payload, recent),
     autoPopulateAppOfTheWeek(payload, baseUrl, dryRun),
     autoPopulateOneTip(payload, dryRun),
     autoPopulateParkrun(payload),
   ]);
 
-  await autoPopulateArchives(payload, baseUrl); // after the latest post, so it can avoid it
+  await autoPopulateArchives(payload, baseUrl, recent); // after the latest post, so it can avoid it
 
   if (!payload.promo) payload.promo = promoForWeek(weekIndex(), baseUrl);
   if (!payload.bookOfTheWeek) payload.bookOfTheWeek = bookForWeek(weekIndex(), baseUrl);
