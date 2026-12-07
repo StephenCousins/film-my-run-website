@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const IMG = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/centurion/pitch-v2';
 const NAV = '#325BB6';
 const SWORD = '#1C75BC';
-const TESTFLIGHT = 'https://testflight.apple.com/join/c855NStD';
+const TESTFLIGHT = 'https://testflight.apple.com/join/hwVDDy4Y';
 const EMAIL = 'stephen@filmmyrun.com';
 
 function Phone({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
