@@ -36,6 +36,9 @@ A: It will. A number only counts once you hold everything below it. Keep your #5
 Q: What is a floating Wilson?
 A: Your longest unbroken run of event numbers, starting anywhere. Hold #50 to #60 and your floating Wilson is 11. It's the Wilson index without the need to start at #1, which is handy, because low numbers are hard to come by. I only show it once it's longer than your run from #1.
 
+Q: What is a Golden Wilson?
+A: Your Wilson index with a twist: #1, #2, #3 and on up, each number from a different parkrun. It can never be higher than your Wilson index. To grow it, run the next number at a parkrun you've never run. It's on the [Wilson](wilson://wilson) tab.
+
 Q: Who is Dave Wilson?
 A: The parkrun tourist who came up with the index. The app, and I, are named after him.
 
@@ -132,6 +135,7 @@ A: Every number, plan and challenge is free and stays that way. Supporting is op
 - Event number: Every parkrun counts its runs. An event's 100th run is its #100.
 - Wilson index: Every parkrun numbers its runs: the very first one is #1, the next is #2, and so on. Your Wilson index is how far you've got collecting those numbers in order, starting at #1 with no gaps. They can come from any parkruns. Run a #1, a #2 and a #3 and your index is 3, so your next target is a #4. Numbers you already have further up still count: if you also hold #5 to #9, one #4 takes you straight to 9.
 - Floating Wilson: Your longest unbroken run of event numbers, starting anywhere. Hold #50 to #60 and it's 11. Shown once it's longer than your Wilson index.
+- Golden Wilson: Your Wilson index with each number from a different parkrun. Never higher than your Wilson index.
 - Match: When your parkrun count and the event's run number are the same, say your 87th parkrun at an event's 87th run. Wilson tags every Match you could still reach: run every Saturday to meet one ahead, or skip some to let an event catch up with you.
 - New: An event you've never run.
 - Milestone: Every 50th run: #50, #100, #150 and so on.
