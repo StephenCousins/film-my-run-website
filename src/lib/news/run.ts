@@ -173,7 +173,8 @@ export function newsRunRow(dryRun: boolean, r: { log: RunLog } | { error: unknow
   return { dry_run: dryRun, cost_usd: log?.costUsd ?? 0, claude_cost_usd: log?.claudeCostUsd ?? 0, summary: { error: errorText(r.error), ...summary } as Prisma.InputJsonValue };
 }
 
-type RunOpts ={ now: Date; dryRun: boolean; outDir?: string; deps?: Partial<RunDeps>; maxStories?: number };
+/** fillGaps: false for the race job, whose run is one race edition and nothing else (default true). */
+type RunOpts ={ now: Date; dryRun: boolean; outDir?: string; deps?: Partial<RunDeps>; maxStories?: number; fillGaps?: boolean };
 
 export async function runNews(opts: RunOpts): Promise<RunLog> {
   // Every run starts with OpenRouter and the Claude key switched on and the run's Claude
@@ -201,7 +202,7 @@ export async function startClaudeCreditBudget(spent: () => Promise<number>): Pro
   return before;
 }
 
-async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: RunOpts): Promise<RunLog> {
+async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fillGaps = true }: RunOpts): Promise<RunLog> {
   const d: RunDeps = { ...liveDeps, ...deps };
   log.claudeMonthBeforeUsd = await startClaudeCreditBudget(() => d.claudeMonthSpentUsd(now));
   const markSeen = (items: Seen[]) => (dryRun || items.length === 0 ? Promise.resolve() : d.markSeen(items));
@@ -230,7 +231,8 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
   // A race on the must-cover list (must-cover.ts): first in line, outside the cap, never stale.
   for (const b of grouped.bundles) {
     const e = mustCoverFor(b, now);
-    if (e) { b.mustCover = e.name; b.note = mustCoverNote(e); }
+    // A note the bundle came with (race brief, news:story --note) is kept after the must-cover one.
+    if (e) { b.mustCover = e.name; b.note = [mustCoverNote(e), b.note].filter(Boolean).join('\n\n'); }
   }
   const bundleSeen = (b: Bundle): Seen[] => b.items.map((c, i) => ({ c, v: b.verdicts[i] ?? null, bundleKey: b.key }));
   // A reference-only source (Marathon Investigation) can back up a story, never lead one.
@@ -256,7 +258,7 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
   for (const { bundle, reason } of passedOver) log.skipped.push({ headline: bundle.headline, reason });
 
   // A must-cover race that finished a few days ago with nothing published: go and find it.
-  for (const { event, edition } of gapsToFill(now, await d.recentStories(now))) {
+  for (const { event, edition } of fillGaps ? gapsToFill(now, await d.recentStories(now)) : []) {
     if (picked.some((b) => b.mustCover === event.name)) continue;
     picked.push(gapBundle(event, edition));
   }

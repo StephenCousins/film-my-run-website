@@ -406,6 +406,24 @@ describe('a news run', () => {
     expect(published).toHaveLength(1);
     expect(log.skipped).toContainEqual({ headline: 'Spartathlon 2027 results', reason: 'already covered' });
   });
+  it('fillGaps: false (the race job) adds no gap bundle', async () => {
+    let searched = false;
+    const { d, published } = deps({ gather: async () => [], more: async () => { searched = true; return { items: [], costUsd: 0 }; } });
+    await runNews({ now: new Date('2027-09-28T06:00:00Z'), dryRun: false, fillGaps: false, deps: d as never });
+    expect(searched).toBe(false);
+    expect(published).toHaveLength(0);
+  });
+  it('a must-cover bundle keeps the note it came with (race job, news:story --note)', async () => {
+    let note = '';
+    const { d } = deps({
+      gather: async () => [cand(1)],
+      group: async (items: { c: Candidate; v: Verdict }[]) => ({ costUsd: 0, bundles: [{ key: 'k', headline: 'Spartathlon 2027 preview', items: items.map((i) => i.c), verdicts: items.map((i) => i.v), alreadyCovered: false, note: 'A preview: research notes.' }] }),
+      write: async (b: Bundle) => { note = b.note ?? ''; return { draft: null, refusal: 'x', costUsd: 0 }; },
+    });
+    await runNews({ now: new Date('2027-09-20T06:00:00Z'), dryRun: true, fillGaps: false, deps: d as never });
+    expect(note).toMatch(/British/);
+    expect(note).toMatch(/A preview: research notes\./);
+  });
   it('no gap fill when the race already has a story', async () => {
     let searched = false;
     const { d, published } = deps({
