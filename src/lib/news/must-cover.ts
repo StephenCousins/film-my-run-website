@@ -10,7 +10,9 @@ import type { Bundle, Topic, Verdict } from './types';
 export interface Edition { start: string; end: string; status: 'confirmed' | 'estimated' | 'window' }
 export interface MustCoverEvent { name: string; aliases: string[]; topic: Topic; editions: Edition[];
   /** Research notes, for us. */ notes?: string;
-  /** What every story on it must include, for the writer ("the women's race"). */ include?: string }
+  /** What every story on it must include, for the writer ("the women's race"). */ include?: string;
+  /** Source links for race previews and round-ups. */
+  race?: { site?: string; entrants?: string; results?: string; media?: string; tracker?: string } }
 
 export const MUST_COVER = EVENTS as MustCoverEvent[];
 
