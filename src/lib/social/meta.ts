@@ -175,15 +175,24 @@ export async function postToFacebook(creds: MetaCredentials, imageUrl: string, c
  * fails the post still counts.
  */
 export async function postToInstagram(creds: MetaCredentials, imageUrl: string, caption: string, deps: MetaDeps = {}): Promise<PlatformResult> {
+  return igPublish(creds, { image_url: imageUrl, caption }, IG_POLL_TRIES, deps);
+}
+
+/** A video as a Reel that also shows in the feed. Video takes longer to process: up to ~5 minutes. */
+export async function postReelToInstagram(creds: MetaCredentials, videoUrl: string, caption: string, deps: MetaDeps = {}): Promise<PlatformResult> {
+  return igPublish(creds, { media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: 'true' }, 60, deps);
+}
+
+async function igPublish(creds: MetaCredentials, params: Record<string, string>, tries: number, deps: MetaDeps): Promise<PlatformResult> {
   const doFetch = deps.fetch ?? fetch;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   try {
-    const container = await graph(creds, 'POST', `/${creds.igUserId}/media`, { image_url: imageUrl, caption }, doFetch);
+    const container = await graph(creds, 'POST', `/${creds.igUserId}/media`, params, doFetch);
     const containerId = String(container.id ?? '');
     if (!containerId) throw new GraphError('Instagram returned no container id');
 
     let status = '';
-    for (let i = 0; i < IG_POLL_TRIES; i++) {
+    for (let i = 0; i < tries; i++) {
       status = String((await graph(creds, 'GET', `/${containerId}`, { fields: 'status_code' }, doFetch)).status_code ?? '');
       if (status === 'FINISHED') break;
       if (status === 'ERROR' || status === 'EXPIRED') throw new GraphError(`Instagram container ${status}`);

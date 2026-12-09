@@ -1,0 +1,26 @@
+name: Instagram reel
+# Post a finished video to @filmmyrun as a Reel (scripts/instagram-reel.ts).
+on:
+  workflow_dispatch:
+    inputs:
+      video_url: { description: 'Public https MP4 (R2)', type: string, required: true }
+      caption: { description: 'Caption with hashtags', type: string, required: true }
+permissions: { contents: read }
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx --tsconfig tsconfig.json scripts/instagram-reel.ts
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          CAPTION: ${{ inputs.caption }}
+          META_FB_PAGE_ID: ${{ secrets.META_FB_PAGE_ID }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_FB_PAGE_ACCESS_TOKEN: ${{ secrets.META_FB_PAGE_ACCESS_TOKEN }}
+          META_FB_PAGE_USERNAME_EXPECTED: ${{ secrets.META_FB_PAGE_USERNAME_EXPECTED }}
+          META_IG_USERNAME_EXPECTED: ${{ secrets.META_IG_USERNAME_EXPECTED }}
