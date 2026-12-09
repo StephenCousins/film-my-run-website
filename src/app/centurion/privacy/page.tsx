@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 export const metadata: Metadata = {
   title: 'Centurion app: Privacy Policy',
   alternates: { canonical: 'https://filmmyrun.com/centurion/privacy' },
-  description: 'How the Centurion app for iPhone handles your data. Short version: it stays on your phone. No account, no tracking.',
+  description: 'How the Centurion app for iPhone handles your data. Short version: it stays on your phone, apart from checkpoint alerts during a live race. No account, no tracking.',
 };
 
 const CONTACT = 'stephen@filmmyrun.com';
@@ -42,7 +42,7 @@ export default function CenturionPrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">Centurion app: Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 29 October 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 9 December 2026</p>
 
               <Section title="The short version">
                 <P>
@@ -65,8 +65,13 @@ export default function CenturionPrivacyPage() {
                   <li>The races you tell the app you&apos;re entered in</li>
                   <li>The runners you follow in Race Live</li>
                   <li>Your packed kit lists, crew targets and appearance setting</li>
+                  <li>Your location, if you turn on crew alerts (see section 6)</li>
                 </List>
-                <P>None of this is sent to us or anyone else. Deleting the app deletes it.</P>
+                <P>
+                  None of this is sent to us or anyone else, with one exception: while a race is live, the names of the
+                  runners you follow go to our notification server so checkpoint alerts reach a locked phone (section 6).
+                  Deleting the app deletes the rest.
+                </P>
               </Section>
 
               <Section title="3. Race results">
@@ -106,9 +111,21 @@ export default function CenturionPrivacyPage() {
 
               <Section title="6. Notifications and the lock screen">
                 <P>
-                  Checkpoint notifications and the lock screen Live Activity are created by the app on your phone.
-                  There&apos;s no notification server, so we never have your device token. You can turn notifications off
-                  in the iPhone&apos;s Settings.
+                  While a Centurion race is live, the app sends Film My Run&apos;s server, filmmyrun.com, your phone&apos;s
+                  notification token, the race, and the names of the runners you follow in Race Live. The server reads the
+                  public live results every minute and, when one of those runners reaches a checkpoint, asks Apple to send
+                  your phone a notification. No name, email or account goes with it, only the token Apple gave the app.
+                  Unfollow everyone and the app asks the server to delete it. Tokens for a race are deleted when the
+                  race is over.
+                </P>
+                <P>
+                  Crew alerts (&quot;Alert me when they&apos;re near&quot;) use your location to work out where you are on the
+                  course, and schedule notifications for about 30 and 10 minutes before each runner you follow is due
+                  there. That all happens on your phone: your location is never sent anywhere.
+                </P>
+                <P>
+                  Race reminders and the lock screen Live Activity are created by the app on your phone. You can turn
+                  notifications and location off in the iPhone&apos;s Settings.
                 </P>
               </Section>
 

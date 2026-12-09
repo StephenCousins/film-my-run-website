@@ -868,3 +868,26 @@ model garmin_activities {
 
   @@index([account_id, start_at])
 }
+
+// Centurion Race Live app (../centurion-app): a phone's APNs token and the runners it follows in one live race.
+// src/app/api/centurion/push/route.ts writes it; src/lib/push/centurion-push.ts sends checkpoint pushes.
+model centurion_push {
+  token       String    @id
+  environment String // 'sandbox' | 'production'
+  race        String // OpenTracking event, e.g. WD200-2026
+  followed    String[]
+  updated_at  DateTime  @default(now())
+  invalid_at  DateTime?
+
+  @@index([race, invalid_at])
+}
+
+// One row per checkpoint time seen in a race's live file. Inserting the row is the lock: only new rows are pushed.
+model centurion_push_sent {
+  race       String
+  runner     String // bib, or name if no bib
+  checkpoint Int
+  seen_at    DateTime @default(now())
+
+  @@id([race, runner, checkpoint])
+}

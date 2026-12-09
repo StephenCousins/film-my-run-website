@@ -92,6 +92,33 @@ export async function register() {
         console.log('[live-push] timer on');
       }
     }
+    // Centurion Race Live: checkpoint pushes to phones following a runner (src/lib/push/centurion-push.ts).
+    // Does nothing until a phone registers for a live race.
+    const cg = globalThis as { __centurionPushTimer?: NodeJS.Timeout };
+    if (process.env.NODE_ENV === 'production' && !cg.__centurionPushTimer) {
+      const { apnsConfig } = await import('@/lib/push/apns');
+      const config = apnsConfig();
+      if (!config) {
+        console.log('[centurion-push] APNS_* not set, disabled');
+      } else {
+        const { runCenturionPush, prismaCenturionPushDeps } = await import('@/lib/push/centurion-push');
+        let running = false;
+        cg.__centurionPushTimer = setInterval(async () => {
+          if (running) return;
+          running = true;
+          try {
+            const r = await runCenturionPush(prismaCenturionPushDeps(new Date(), config));
+            if (r.sent || r.failures) console.log(`[centurion-push] sent ${r.sent}, ${r.failures} failures`);
+          } catch (e) {
+            Sentry.captureException(e);
+          } finally {
+            running = false;
+          }
+        }, 60_000);
+        cg.__centurionPushTimer.unref();
+        console.log('[centurion-push] timer on');
+      }
+    }
     // Monday newsletter draft from 07:00 London, and an email to the admin at noon if there still isn't one
     // (src/lib/newsletter/weekly.ts). The GitHub workflow is only a late backup now; staging is once a day either way.
     const ng = globalThis as { __newsletterTimer?: NodeJS.Timeout };
