@@ -439,12 +439,18 @@ model news_stories {
   /// The social post step needs a real photo at least 1080px wide (src/lib/social).
   image_source_width Int?
   held_reason        String?
+  /// Race coverage: which must-cover race (event) and edition (ISO start date) this story covers,
+  /// and whether it is the 'preview' or the 'roundup'. One story per edition and kind.
+  race_event         String?
+  race_edition       String?
+  race_kind          String?
   priority           Int       @default(50)
   status             String    @default("draft")
   published_at       DateTime?
   created_at         DateTime  @default(now())
   updated_at         DateTime  @updatedAt
 
+  @@unique([race_event, race_edition, race_kind])
   @@index([status, roundup_date])
   @@index([slug])
   @@index([roundup_date])
