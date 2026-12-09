@@ -12,6 +12,9 @@ const londonFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }
 const londonDay = (d: Date) => londonFmt.format(d); // YYYY-MM-DD
 const dayNum = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY;
 
+/** London days from an edition's end to `now` (negative while it is still on or ahead). */
+export const daysAfterEnd = (now: Date, edition: Edition) => dayNum(londonDay(now)) - dayNum(edition.end);
+
 export function dueEditions(
   now: Date,
   tagged: { event: string; edition: string; kind: RaceKind }[],

@@ -7,6 +7,7 @@ const ev = (name: string, aliases: string[], start: string, end: string): MustCo
   ({ name, aliases, topic: 'trail_ultra', editions: [{ start, end, status: 'confirmed' }] });
 const utmb = ev('UTMB', ['UTMB', 'Ultra-Trail du Mont-Blanc'], '2027-08-23', '2027-08-29');
 const spine = ev('Montane Winter Spine Race', ['Spine Race', 'Winter Spine'], '2027-01-10', '2027-01-17');
+const road = { ...utmb, topic: 'road' as const };
 const at = (iso: string) => new Date(`${iso}T06:00:00Z`);
 const v = (i: number): Verdict => ({ type: 'news', confidence: 0.95, isRunning: true, topic: 'trail_ultra', isUk: false, importance: i });
 const b = (headline: string, i = 5, ageDays = 0, now = at('2027-08-30')): Bundle => ({
@@ -39,15 +40,19 @@ describe('must-cover events', () => {
     expect(mustCoverFor(b('UTMB lottery opens'), at('2027-03-01'), [utmb])).toBeUndefined();
   });
   it('fills a gap one to three days after the finish, only with nothing published since the start', () => {
-    expect(gapsToFill(at('2027-08-29'), [], [utmb])).toHaveLength(0);
-    expect(gapsToFill(at('2027-08-30'), [], [utmb])).toHaveLength(1);
-    expect(gapsToFill(at('2027-09-01'), [], [utmb])).toHaveLength(1);
-    expect(gapsToFill(at('2027-09-02'), [], [utmb])).toHaveLength(0);
-    expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins UTMB', createdAt: at('2027-08-29') }], [utmb])).toHaveLength(0);
+    expect(gapsToFill(at('2027-08-29'), [], [road])).toHaveLength(0);
+    expect(gapsToFill(at('2027-08-30'), [], [road])).toHaveLength(1);
+    expect(gapsToFill(at('2027-09-01'), [], [road])).toHaveLength(1);
+    expect(gapsToFill(at('2027-09-02'), [], [road])).toHaveLength(0);
+    expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins UTMB', createdAt: at('2027-08-29') }], [road])).toHaveLength(0);
     // Headlined on the winner, the race named only in the text: still covered (Shanghai, 7 Dec 2026).
-    expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins in Chamonix', content: 'Hawks won UTMB on Saturday.', createdAt: at('2027-08-29') }], [utmb])).toHaveLength(0);
+    expect(gapsToFill(at('2027-08-30'), [{ title: 'Hawks wins in Chamonix', content: 'Hawks won UTMB on Saturday.', createdAt: at('2027-08-29') }], [road])).toHaveLength(0);
     // A story from last year's edition doesn't count.
-    expect(gapsToFill(at('2027-08-30'), [{ title: 'UTMB lottery opens', createdAt: at('2027-01-10') }], [utmb])).toHaveLength(1);
+    expect(gapsToFill(at('2027-08-30'), [{ title: 'UTMB lottery opens', createdAt: at('2027-01-10') }], [road])).toHaveLength(1);
+  });
+  it('leaves trail ultras to the race job but still fills a road event gap', () => {
+    const road = { ...ev('London Marathon', ['London Marathon'], '2027-08-23', '2027-08-29'), topic: 'road' as const };
+    expect(gapsToFill(at('2027-08-30'), [], [utmb, road]).map((g) => g.event.name)).toEqual(['London Marathon']);
   });
   it('a gap bundle asks for British results and searches from its headline', () => {
     const g = gapBundle(utmb, utmb.editions[0]);

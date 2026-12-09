@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./must-cover.json', () => ({ default: [{ name: 'Spartathlon', aliases: ['Spartathlon'], topic: 'trail_ultra', editions: [{ start: '2027-09-24', end: '2027-09-26', status: 'confirmed' }] }] }));
+vi.mock('./must-cover.json', () => ({ default: [
+  { name: 'Spartathlon', aliases: ['Spartathlon'], topic: 'road', editions: [{ start: '2027-09-24', end: '2027-09-26', status: 'confirmed' }] },
+  { name: 'Trailfest 100', aliases: ['Trailfest'], topic: 'trail_ultra', editions: [{ start: '2027-10-08', end: '2027-10-10', status: 'confirmed' }] },
+] }));
 // The Claude API key's replies, for the tests of its spend: a million Opus input tokens is $4.
 const finalMessage = vi.fn(async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 1_000_000, output_tokens: 0 } }));
 vi.mock('@anthropic-ai/sdk', () => ({ default: class { messages = { stream: () => ({ finalMessage }) }; } }));
@@ -413,6 +416,55 @@ describe('a news run', () => {
     await runNews({ now: new Date('2027-09-28T06:00:00Z'), dryRun: false, deps: d as never });
     expect(searched).toBe(false);
     expect(published).toHaveLength(0);
+  });
+});
+
+describe('race job hand-off for trail ultras', () => {
+  const trailBundle = (id: number) => async (items: { c: Candidate; v: Verdict }[]) => ({ costUsd: 0, bundles: items.map(({ c, v }) => ({ key: `e${c.articleId}`, headline: 'Trailfest results', items: [c], verdicts: [v], alreadyCovered: false })) });
+  const run = async (now: string, over: Record<string, unknown> = {}) => {
+    const tags: unknown[][] = [];
+    const { d } = deps({
+      gather: async () => [{ ...cand(1), title: 'Trailfest: who won', pubDate: new Date(now) }],
+      group: trailBundle(1),
+      publish: async () => 77,
+      tagRace: async (...a: unknown[]) => { tags.push(a); return true; },
+      ...over,
+    });
+    const log = await runNews({ now: new Date(now), dryRun: false, deps: d as never });
+    return { tags, log };
+  };
+  it('does not go looking for a finished trail ultra with no story', async () => {
+    let searched = false;
+    const { d } = deps({ gather: async () => [], more: async () => { searched = true; return { items: [], costUsd: 0 }; } });
+    await runNews({ now: new Date('2027-10-12T06:00:00Z'), dryRun: false, deps: d as never });
+    expect(searched).toBe(false);
+  });
+  it('tags a results story the day after the end as that edition roundup', async () => {
+    const { tags } = await run('2027-10-11T06:00:00Z');
+    expect(tags).toEqual([[77, 'Trailfest 100', '2027-10-08', 'roundup']]);
+  });
+  it('does not tag a story published mid-race', async () => {
+    const { tags } = await run('2027-10-09T06:00:00Z');
+    expect(tags).toEqual([]);
+  });
+  it('does not tag on a dry run', async () => {
+    const tags: unknown[] = [];
+    const { d } = deps({ gather: async () => [{ ...cand(1), title: 'Trailfest: who won' }], group: trailBundle(1), tagRace: async () => { tags.push(1); return true; } });
+    await runNews({ now: new Date('2027-10-11T06:00:00Z'), dryRun: true, deps: d as never });
+    expect(tags).toEqual([]);
+  });
+  it('a failing tag does not break the run, and happens before the social step', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const order: string[] = [];
+    const { log } = await run('2027-10-11T06:00:00Z', {
+      tagRace: async () => { order.push('tag'); throw new Error('db down'); },
+      socialStories: async (ids: number[]) => { order.push('social'); return ids.map((id) => ({ id, slug: 's', importance: 5, published_at: new Date(), image_url: null, photo_credit: null, image_source_width: null })); },
+      socialCapReached: async () => false,
+      socialSkip: async () => ({ status: 'skipped', costUsd: 0 }),
+    });
+    expect(log.published).toHaveLength(1);
+    expect(order).toEqual(['tag', 'social']);
+    vi.restoreAllMocks();
   });
 });
 

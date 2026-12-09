@@ -10,6 +10,8 @@ import { isStale, pickBundles, slugBase, STORY_ESTIMATE_USD, uniqueSlug, withinC
 import { nearCopyPhrases, ruleProblems, tidyPunctuation } from './rules';
 import { moreCoverage } from './search';
 import { sameEventAs } from './same-event';
+import { tagRaceStory, type RaceKind } from './race/tags';
+import { daysAfterEnd } from './race/due';
 import { gapBundle, gapsToFill, mentions, MUST_COVER, mustCoverFor, mustCoverNote } from './must-cover';
 import { runnerCandidates, RUNNER_FILE_SOURCE } from '@/lib/runners/runner-file';
 import { autoProfiles } from '@/lib/runners/auto';
@@ -36,6 +38,8 @@ export interface RunDeps {
   autoProfiles: (names: string[], budgetUsd: number) => Promise<{ log: RunLog['profiles']; costUsd: number }>;
   check: (d: Draft, b: Bundle) => ReturnType<typeof checkFacts>;
   image: typeof storyImage;
+  /** Tags a story as a race edition's preview/roundup (race job). False when already tagged. */
+  tagRace: (storyId: number, event: string, edition: string, kind: RaceKind) => Promise<boolean>;
   /** Saves the story published; returns its id (the social step needs it). */
   publish: (s: StoryToPublish) => Promise<number | void>;
   /** The Facebook + Instagram post for a published story (src/lib/social). Never throws. */
@@ -113,6 +117,7 @@ const liveDeps: RunDeps = {
   check: (d, b) => checkFacts(d, b),
   image: storyImage,
   publish: (s) => saveStory(s, 'published', null),
+  tagRace: (id, event, edition, kind) => tagRaceStory(id, event, edition, kind),
   social: (storyId) => socialPostForStory(storyId),
   socialStories: (ids) => prisma.news_stories.findMany({
     where: { id: { in: ids }, status: 'published' },
@@ -375,7 +380,14 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories }: 
       story.imageSourceWidth = img?.sourceWidth ?? null;
       if (!dryRun) {
         const storyId = await d.publish(story);
-        if (typeof storyId === 'number') publishedIds.push(storyId); // the social step, after the loop
+        if (typeof storyId === 'number') {
+          publishedIds.push(storyId); // the social step, after the loop
+          // A results story on a must-cover ultra counts as that edition's roundup, so the race job
+          // writes no second one. Tagged before the social step so it posts in the race lane.
+          const ult = MUST_COVER.find((e) => e.name === b.mustCover && e.topic === 'trail_ultra');
+          const ed = ult?.editions.find((x) => { const n = daysAfterEnd(now, x); return n >= 0 && n <= 7; });
+          if (ult && ed) await d.tagRace(storyId, ult.name, ed.start, 'roundup').catch((e) => console.warn(`race tag failed for story ${storyId}: ${errorText(e)}`));
+        }
       }
       await save(`${slug}.json`, story);
       log.published.push({ slug, title: story.title });

@@ -57,6 +57,7 @@ export const mustCoverNote = (e: MustCoverEvent) =>
 export function gapsToFill(now: Date, published: { title: string; content?: string; createdAt: Date }[], events = MUST_COVER) {
   const out: { event: MustCoverEvent; edition: Edition }[] = [];
   for (const e of events) {
+    if (e.topic === 'trail_ultra') continue; // the race job owns these (preview + roundup)
     for (const ed of e.editions) {
       const daysAfter = Math.floor((now.getTime() - day(ed.end)) / DAY);
       if (!GAP_FILL_DAYS.includes(daysAfter)) continue;
