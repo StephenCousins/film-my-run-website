@@ -27,6 +27,9 @@ export interface Research {
   pages: ResearchPage[];
   /** The race's own media only. */
   photo: { url: string; credit: string } | null;
+  /** The race's own hosts (no www.): from e.race and the race site the model names. Only their pages
+   * may stand in with the research copy, and only their pages may supply the photo. */
+  raceHosts: string[];
 }
 
 export interface ResearchDeps {
@@ -39,6 +42,7 @@ const liveDeps: ResearchDeps = { search: (q) => searchWeb(q, { openRouterModel: 
 const TIMEOUT_MS = 15 * 60_000;
 const ARGS = ['-p', '--model', 'opus', '--output-format', 'json', '--allowedTools', 'WebSearch,WebFetch',
   '--no-session-persistence', '--strict-mcp-config', '--setting-sources', ''];
+const MAX_PAGES = 8;
 /** Fetched text shorter than this is a menu or a script shell: the research copy stands in. */
 const MIN_FETCHED_TEXT = 500;
 
@@ -74,32 +78,47 @@ Rules:
 - Confirm this edition's start date on the race's own site. Put it in confirmedStart as YYYY-MM-DD, or null if the race's own site does not give it.
 - Every runner you name must come from an entrants or results page you actually read. Never name a runner from memory.
 - Every fact, name and time in the factSheet must be in the text of one of the pages you list.
-- For each page you read and used, copy its readable text (the words on the page, not a summary, up to about 15000 characters) into pages.
-- Photo: only a press or media photo from the race's own site or media page, at least 900px wide. Never an outlet's photo. Credit it "Photo: <race or named photographer> / <race>". If there is none, photo is null.
+- List at most ${MAX_PAGES} pages you read and used. For pages on the race's own site (entrants, results, race information), copy the page's readable text word for word, not a summary, up to about 8000 characters. For every other page give a text of at most 300 characters: those pages are fetched again later.
+- Put the race's own site in raceSite as an https URL, or null if you could not find it.
+- Photo: only a press or media photo from the race's own site or media page, at least 900px wide. Never an outlet's photo. Give the page you found it on as pageUrl. Credit it "Photo: <race or named photographer> / <race>". If there is none, photo is null.
 - Do not use em dashes anywhere.
 
 Reply with ONLY a JSON object, no prose, in this shape:
-{"confirmedStart": "YYYY-MM-DD" or null, "resultsOfficial": boolean, "factSheet": "the race facts and the runners to write about, each with the URL it came from", "pages": [{"url": "...", "site": "site name", "title": "page title", "text": "the page's text"}], "photo": {"url": "https://...", "credit": "Photo: ..."} or null}`;
+{"confirmedStart": "YYYY-MM-DD" or null, "raceSite": "https://..." or null, "resultsOfficial": boolean, "factSheet": "the race facts and the runners to write about, each with the URL it came from", "pages": [{"url": "...", "site": "site name", "title": "page title", "text": "the page's text"}], "photo": {"url": "https://...", "credit": "Photo: ...", "pageUrl": "https://..."} or null}`;
 }
 
 const str = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+const httpsHost = (x: unknown): string | null => {
+  if (!str(x) || !x.startsWith('https://')) return null;
+  try { return host(x); } catch { return null; }
+};
+const raceHostsOf = (e: MustCoverEvent) => [...new Set(Object.values(e.race ?? {}).map(httpsHost).filter((h): h is string => !!h))];
+/** A real calendar date written as YYYY-MM-DD ("2027-02-30" is not). */
+const isoDate = (x: unknown): x is string =>
+  str(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(new Date(x).getTime()) && new Date(x).toISOString().slice(0, 10) === x;
 
 /** The reply as Research, or null when it is not usable (no readable pages means nothing to fact-check against). */
-function asResearch(x: unknown, kind: RaceKind): Research | null {
+function asResearch(x: unknown, kind: RaceKind, e: MustCoverEvent): Research | null {
   if (!x || typeof x !== 'object') return null;
   const o = x as Record<string, unknown>;
   const pages: ResearchPage[] = (Array.isArray(o.pages) ? o.pages : [])
     .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object' && str(p.url) && /^https?:\/\//.test(p.url) && str(p.text))
+    .slice(0, MAX_PAGES)
     .map((p) => ({ url: p.url as string, site: str(p.site) ? p.site : host(p.url as string), title: str(p.title) ? p.title : (p.url as string), text: p.text as string }));
   if (!pages.length) return null;
+  const site = httpsHost(o.raceSite);
+  const raceHosts = [...new Set([...raceHostsOf(e), ...(site ? [site] : [])])];
   const photo = o.photo as Record<string, unknown> | null | undefined;
+  const photoHost = httpsHost(photo?.pageUrl);
   return {
-    confirmedStart: str(o.confirmedStart) && /^\d{4}-\d{2}-\d{2}$/.test(o.confirmedStart) ? o.confirmedStart : null,
+    confirmedStart: isoDate(o.confirmedStart) ? o.confirmedStart : null,
     resultsOfficial: kind === 'roundup' && o.resultsOfficial === true,
     factSheet: str(o.factSheet) ? o.factSheet : '',
     pages,
-    photo: photo && str(photo.url) && photo.url.startsWith('https://') && str(photo.credit) ? { url: photo.url, credit: photo.credit } : null,
+    photo: photo && httpsHost(photo.url) && str(photo.credit) && photoHost && raceHosts.includes(photoHost)
+      ? { url: photo.url as string, credit: photo.credit } : null,
+    raceHosts,
   };
 }
 
@@ -107,8 +126,11 @@ async function viaClaude(e: MustCoverEvent, ed: Edition, kind: RaceKind, run: Cl
   try {
     const out = JSON.parse(await run(ARGS, researchPrompt(e, ed, kind), TIMEOUT_MS)) as { is_error?: boolean; result?: unknown };
     if (out.is_error || typeof out.result !== 'string') throw new Error(`CLI error: ${String(out.result ?? '').slice(0, 200)}`);
-    const r = asResearch(parseJson(out.result.trim()), kind);
-    if (!r) throw new Error('reply was not usable research JSON');
+    const r = asResearch(parseJson(out.result.trim()), kind, e);
+    if (!r) {
+      console.warn(`race research: reply of ${out.result.length} chars was not usable research JSON`);
+      throw new Error('reply was not usable research JSON');
+    }
     return r;
   } catch (err) {
     console.log(`race research: claude -p failed for ${e.name} (${(err as Error).message.split('\n')[0].slice(0, 200)}), trying a web search`);
@@ -129,7 +151,7 @@ async function viaSearch(e: MustCoverEvent, ed: Edition, kind: RaceKind, deps: R
       pages.push({ url, site: $('meta[property="og:site_name"]').attr('content')?.trim() || host(url), title, text });
     }
     if (!pages.length) return null;
-    return { confirmedStart: null, resultsOfficial: false, factSheet: '', pages, photo: null };
+    return { confirmedStart: null, resultsOfficial: false, factSheet: '', pages, photo: null, raceHosts: raceHostsOf(e) };
   } catch (err) {
     console.log(`race research: search fallback failed for ${e.name} (${(err as Error).message.split('\n')[0].slice(0, 200)})`);
     return null;
@@ -145,27 +167,34 @@ export async function researchEdition(
 
 /**
  * The pages read, as the run's candidates. Each page is fetched again so the
- * fact-check reads the page itself; the research copy stands in when the page
- * can't be read as text (a script-built entrants list, say). Only the first
- * candidate carries the photo, and only the race's own (never a page's image).
+ * fact-check reads the page itself. A page that can't be fetched is dropped. A
+ * page that fetches but can't be read as text (a script-built entrants list,
+ * say) keeps the research copy only on the race's own site (spec: "the
+ * official entrants or results page"); anywhere else it is dropped, so text
+ * the model wrote never stands in for an outlet. Only the first candidate
+ * carries the photo, and only the race's own (never a page's image).
  */
 export async function researchToCandidates(
   r: Research, now: Date, fetchPage: (url: string) => Promise<string | null> = fetchHtml,
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
-  for (const [i, p] of r.pages.entries()) {
+  for (const p of r.pages) {
     const html = await fetchPage(p.url);
-    const fetched = html ? extractPage(html, p.url, p.site).text : null;
+    if (!html) continue;
+    const fetched = extractPage(html, p.url, p.site).text;
+    const readable = !!fetched && fetched.length >= MIN_FETCHED_TEXT;
+    if (!readable && !r.raceHosts.includes(host(p.url))) continue;
+    const first = out.length === 0;
     out.push({
       articleId: 0,
       url: p.url,
       source: p.site,
       title: p.title,
-      pubDate: (html && publishedAt(html)) || now,
+      pubDate: publishedAt(html) || now,
       summary: '',
-      text: fetched && fetched.length >= MIN_FETCHED_TEXT ? fetched : p.text,
-      imageUrl: i === 0 ? r.photo?.url ?? null : null,
-      photoCredit: i === 0 ? r.photo?.credit ?? null : null,
+      text: readable ? fetched : p.text,
+      imageUrl: first ? r.photo?.url ?? null : null,
+      photoCredit: first ? r.photo?.credit ?? null : null,
     });
   }
   return out;
