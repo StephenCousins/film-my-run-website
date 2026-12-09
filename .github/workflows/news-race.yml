@@ -1,0 +1,48 @@
+name: News race coverage
+on:
+  # Cron OFF until Stephen approves the first dry-run draft (docs/news-race.md). Then uncomment.
+  # A scheduled run is never a dry run.
+  # schedule:
+  #   - cron: '47 6 * * *'   # 07:47 UK summer time, 06:47 winter
+  workflow_dispatch:
+    inputs:
+      event: { description: 'Event name (blank = whatever is due today)', type: string, default: '' }
+      kind: { description: 'preview or roundup (needs event)', type: choice, options: ['', preview, roundup], default: '' }
+      dry_run: { description: 'Dry run (publish nothing, draft goes in the artifact)', type: boolean, default: true }
+# Shares news-daily's group: two runs overlapping could publish the same thing twice.
+concurrency: { group: news-daily, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npx prisma generate
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm run news:race -- ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }} ${{ (github.event_name == 'workflow_dispatch' && inputs.event != '') && format('--event "{0}"', inputs.event) || '' }} ${{ (github.event_name == 'workflow_dispatch' && inputs.kind != '') && format('--kind {0}', inputs.kind) || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # An unset secret arrives as '': the code treats that as no key and skips to the next route.
+          ANTHROPIC_CREDIT_API_KEY: ${{ secrets.ANTHROPIC_CREDIT_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+          NEWS_REPORT_TO: ${{ secrets.NEWS_REPORT_TO }}
+          # Social posts: same switch and account lock as news-daily (docs/social-posts.md).
+          META_FB_PAGE_ID: ${{ secrets.META_FB_PAGE_ID }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_FB_PAGE_ACCESS_TOKEN: ${{ secrets.META_FB_PAGE_ACCESS_TOKEN }}
+          META_FB_PAGE_USERNAME_EXPECTED: ${{ secrets.META_FB_PAGE_USERNAME_EXPECTED }}
+          META_IG_USERNAME_EXPECTED: ${{ secrets.META_IG_USERNAME_EXPECTED }}
+      - if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with: { name: news-dry-run, path: news-dry-run/, if-no-files-found: ignore }
