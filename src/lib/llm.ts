@@ -348,7 +348,7 @@ export interface JsonCallOptions {
 /** Runs the `claude` CLI with `args`, feeding `stdin`; resolves stdout, rejects on a non-zero exit or timeout. */
 export type ClaudeRunner = (args: string[], stdin: string, timeoutMs: number) => Promise<string>;
 
-const runClaude: ClaudeRunner = (args, stdin, timeoutMs) =>
+export const runClaude: ClaudeRunner = (args, stdin, timeoutMs) =>
   new Promise((resolve, reject) => {
     // tmpdir: keep the repo's CLAUDE.md out of the model's context.
     const child = spawn('claude', args, { cwd: tmpdir(), timeout: timeoutMs, stdio: ['pipe', 'pipe', 'pipe'] });
