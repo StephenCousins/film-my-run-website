@@ -5,6 +5,8 @@ on:
     inputs:
       story_id: { description: 'news_stories.id', type: string, required: true }
       cap: { description: 'none = past the daily cap; race = respect the race-story allowance (one a day)', type: choice, options: [none, race], default: none }
+# One post run per story at a time: a second dispatch waits, then finds the first one's row.
+concurrency: { group: 'social-post-${{ inputs.story_id }}', cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   post:

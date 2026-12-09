@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyCapReached, isQuietSkip, londonDayStart, photoProblem, planSocialRun, switchIsOn, type SocialChoice } from './rules';
+import { dailyCapReached, isQuietSkip, socialRowRefusal, londonDayStart, photoProblem, planSocialRun, switchIsOn, type SocialChoice } from './rules';
 
 const photo = { image_url: 'https://r2.test/news/x.webp', photo_credit: 'Photo: Jane / iRunFar', image_source_width: 1600 };
 
@@ -96,5 +96,26 @@ describe('lanes', () => {
     expect(dailyCapReached(1, 'race')).toBe(true);
     expect(dailyCapReached(0, 'race')).toBe(false);
     expect(dailyCapReached(1)).toBe(true);
+  });
+});
+
+describe('social:post clearing an existing row (never post twice)', () => {
+  const now = new Date('2026-12-09T10:00:00Z');
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000);
+  it('no row, or a skipped/failed row: cleared and retried', () => {
+    expect(socialRowRefusal(null, now)).toBeNull();
+    expect(socialRowRefusal({ status: 'skipped', reason: 'no photo', created_at: ago(1) }, now)).toBeNull();
+    expect(socialRowRefusal({ status: 'failed', reason: 'error: Meta down', created_at: ago(1) }, now)).toBeNull();
+  });
+  it('posted or partial: refused', () => {
+    expect(socialRowRefusal({ status: 'posted', reason: null, created_at: ago(500) }, now)).toMatch(/already went out \(posted\)/);
+    expect(socialRowRefusal({ status: 'partial', reason: null, created_at: ago(500) }, now)).toMatch(/already went out \(partial\)/);
+  });
+  it('an in-progress claim younger than 30 minutes: refused (another run may be posting it now)', () => {
+    expect(socialRowRefusal({ status: 'failed', reason: 'interrupted before finishing', created_at: ago(5) }, now)).toMatch(/in progress/);
+    expect(socialRowRefusal({ status: 'failed', reason: 'interrupted before finishing', created_at: ago(29) }, now)).toMatch(/in progress/);
+  });
+  it('a claim 30 minutes old or more really was interrupted: cleared', () => {
+    expect(socialRowRefusal({ status: 'failed', reason: 'interrupted before finishing', created_at: ago(30) }, now)).toBeNull();
   });
 });

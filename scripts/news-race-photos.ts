@@ -16,7 +16,7 @@ import { uploadToR2 } from '@/lib/r2';
   const dir = process.argv[3];
   if (!Number.isInteger(id) || !dir) throw new Error('Usage: npm run news:race-photos -- <story id> <dir> [--no-social]');
   const story = await prisma.news_stories.findUniqueOrThrow({ where: { id } });
-  const files = (await readdir(dir)).filter((f) => /\.(jpe?g|png|webp|heic)$/i.test(f)).sort();
+  const files = (await readdir(dir)).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
   if (!files.length) throw new Error(`no images in ${dir}`);
   const captions = await readFile(join(dir, 'captions.txt'), 'utf8').then((t) => t.split('\n').map((l) => l.trim()), () => [] as string[]);
 

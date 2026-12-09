@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { queueBreakingPush } from '@/lib/push/breaking-push';
+import { storyImage } from '../image';
 import { recordSocialSkip, socialCapReached, socialPostForStory, type SocialDeps } from '@/lib/social/post';
 import { CAP_REACHED, RACE_CAP_REACHED } from '@/lib/social/rules';
 import { MUST_COVER, type Edition, type MustCoverEvent } from '../must-cover';
@@ -57,6 +58,12 @@ const NOTE: Record<RaceKind, string> = {
   preview: 'A preview: the race has not started. Name only runners on the entrant list.',
   roundup: 'A roundup from the official results.',
 };
+
+const urlHost = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+/** storyImage seeing only the first candidate (the one carrying the race photo): never an outlet's photo (spec). */
+const firstCandidateImage = (candidates: Candidate[]): typeof storyImage =>
+  (b, slug, o) => storyImage({ ...b, items: b.items.filter((i) => i.url === candidates[0].url) }, slug, o);
 
 /** The edition `--event` means: the next start after today for a preview, the most recent finish for a roundup. */
 function nearestEdition(e: MustCoverEvent, kind: RaceKind, now: Date): Edition | undefined {
@@ -117,6 +124,8 @@ export async function runRace(opts: {
       } else if (!r.resultsOfficial) { skip('no official results yet'); continue; }
       const candidates = await d.toCandidates(r, now);
       if (!candidates.length) { skip('no usable sources'); continue; }
+      // A preview needs the race's own pages: search-fallback hits may be last year's preview.
+      if (kind === 'preview' && !candidates.some((c) => r.raceHosts.includes(urlHost(c.url)))) { skip('no race-site source'); continue; }
 
       const year = edition.start.slice(0, 4);
       const base = storyDeps(candidates, {
@@ -132,6 +141,7 @@ export async function runRace(opts: {
           ...base,
           // A preview and a roundup of one race are the same event by design; the tags stop repeats.
           sameEvent: async () => ({ match: null, costUsd: 0 }),
+          image: firstCandidateImage(candidates),
           social: (id) => socialPostForStory(id, d.social, { lane: 'race' }),
           socialCapReached: () => socialCapReached(d.social, 'race'),
           // planSocialRun names the news lane's cap; in this lane it is the race cap.
@@ -142,8 +152,9 @@ export async function runRace(opts: {
       for (const p of log.published) {
         published.push({ slug: p.slug, event: event.name, kind });
         if (dryRun) continue;
-        // False when the daily run's own roundup tag got there first (run.ts): already covered either way.
-        await d.tag(p.slug, event.name, edition.start, kind).catch((e) => console.warn(`race tag failed for ${p.slug}: ${errorText(e)}`));
+        // Untagged, the next run would write this edition again: say so loudly.
+        const untagged = (why: string) => console.error(`RACE TAG FAILED: ${event.name} ${edition.start} ${kind}, story ${p.slug} is published but not tagged (${why}); tag it by hand or tomorrow's run may write it again`);
+        await d.tag(p.slug, event.name, edition.start, kind).then((ok) => { if (!ok) untagged('that edition and kind is already tagged on another story'); }, (e) => untagged(errorText(e)));
         await d.push({ slug: p.slug, title: p.title }).catch((e) => console.warn(`race push failed for ${p.slug}: ${errorText(e)}`));
       }
       if (!log.published.length) skip(log.notPublished[0]?.reason ?? log.skipped[0]?.reason ?? 'not published');
@@ -170,6 +181,8 @@ export interface RewriteDeps {
   readDraft: (path: string) => Promise<Pick<StoryToPublish, 'slug' | 'title' | 'excerpt' | 'paragraphs'>>;
   oldContent: (storyId: number) => Promise<string>;
   update: (storyId: number, data: { title: string; excerpt: string; content: string }) => Promise<void>;
+  /** The published story's slug (its notes candidate's URL). */
+  storySlug: (storyId: number) => Promise<string>;
 }
 
 const liveRewriteDeps: RewriteDeps = {
@@ -180,6 +193,7 @@ const liveRewriteDeps: RewriteDeps = {
   readDraft: async (path) => JSON.parse(await readFile(path, 'utf8')),
   oldContent: async (id) => (await prisma.news_stories.findUniqueOrThrow({ where: { id }, select: { content: true } })).content,
   update: async (id, data) => { await prisma.news_stories.update({ where: { id }, data }); },
+  storySlug: async (id) => (await prisma.news_stories.findUniqueOrThrow({ where: { id }, select: { slug: true } })).slug,
 };
 
 /**
@@ -193,6 +207,7 @@ export async function rewriteRoundup(opts: {
 }): Promise<{ storyId: number; title: string; excerpt: string; content: string; log: RunLog }> {
   const d: RewriteDeps = { ...liveRewriteDeps, ...opts.deps };
   const { now, event } = opts;
+  if (!opts.notes.trim()) throw new Error('the notes are empty');
   const edition = nearestEdition(event, 'roundup', now);
   const tag = edition && (await d.raceTags([event.name])).find((t) => t.edition === edition.start && t.kind === 'roundup');
   if (!edition || !tag) throw new Error('no published roundup to rewrite');
@@ -200,6 +215,11 @@ export async function rewriteRoundup(opts: {
   if (!r) throw new Error('research failed');
   const candidates = await d.toCandidates(r, now);
   if (!candidates.length) throw new Error('no usable sources');
+  // His notes are a source too, so the fact-check keeps his own observations.
+  candidates.push({
+    articleId: 0, url: `https://filmmyrun.com/news/${await d.storySlug(tag.storyId)}`, source: 'Film My Run (Stephen at the race)',
+    title: `${event.name} ${edition.start.slice(0, 4)}: Stephen's notes`, pubDate: now, summary: '', text: opts.notes, imageUrl: null, photoCredit: null,
+  });
   const base = storyDeps(candidates, {
     note: `${NOTE.roundup}\n\nResearch notes:\n${r.factSheet}\n\nStephen was there. His notes: ${opts.notes}`,
     headline: `${event.name} ${edition.start.slice(0, 4)} results`,
@@ -207,11 +227,13 @@ export async function rewriteRoundup(opts: {
   });
   const log = await d.runNews({
     now, dryRun: true, outDir: opts.outDir, maxStories: 1, fillGaps: false,
-    deps: { ...base, sameEvent: async () => ({ match: null, costUsd: 0 }) },
+    // recentSlugs: the story being rewritten is itself recent, and its title may come back.
+    deps: { ...base, sameEvent: async () => ({ match: null, costUsd: 0 }), recentSlugs: async () => new Set(), image: firstCandidateImage(candidates) },
   });
   const slug = log.published[0]?.slug;
   if (!slug) throw new Error(`rewrite not written: ${log.notPublished[0]?.reason ?? log.skipped[0]?.reason ?? 'nothing published'}`);
   const draft = await d.readDraft(`${opts.outDir}/${slug}.json`);
+  if (!draft.paragraphs?.length) throw new Error('rewrite has no paragraphs');
   const content = rewriteContent(await d.oldContent(tag.storyId), draft.paragraphs);
   const data = { title: draft.title, excerpt: draft.excerpt, content };
   if (!opts.dryRun) await d.update(tag.storyId, data);

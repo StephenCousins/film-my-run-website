@@ -108,3 +108,20 @@ export function isQuietSkip(status: string, reason: string | null | undefined): 
   if (status !== 'skipped' || !reason) return false;
   return ['no photo', 'branded fallback', CAP_REACHED, RACE_CAP_REACHED, NOT_CHOSEN].includes(reason) || reason.startsWith('photo too small');
 }
+
+/** social_posts.reason of a claim still in progress (socialPostForStory claims the row as failed first). */
+export const IN_PROGRESS_REASON = 'interrupted before finishing';
+/** A claim younger than this may belong to a run that is posting right now. */
+const IN_PROGRESS_MS = 30 * 60_000;
+
+/**
+ * social:post clears a story's existing row before posting again. Why it must not, or null when it
+ * may: the story already went out, or another run's claim is under 30 minutes old (it may be posting now).
+ */
+export function socialRowRefusal(row: { status: string; reason: string | null; created_at: Date } | null, now: Date): string | null {
+  if (!row) return null;
+  if (row.status === 'posted' || row.status === 'partial') return `already went out (${row.status})`;
+  if (row.reason === IN_PROGRESS_REASON && now.getTime() - row.created_at.getTime() < IN_PROGRESS_MS)
+    return `another post of this story is in progress (claimed ${row.created_at.toISOString()}, under 30 minutes ago); not clearing it`;
+  return null;
+}

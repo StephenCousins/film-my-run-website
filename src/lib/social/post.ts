@@ -11,7 +11,7 @@ import { uploadToR2 } from '@/lib/r2';
 import { cardJpeg, renderCard, type CardInput } from './card';
 import { writeSocialCopy, type CopyStory, type SocialCopy } from './copy';
 import { metaCredentials, postToFacebook, postToInstagram, verifyAccountLock, type LockResult, type MetaCredentials, type PlatformResult } from './meta';
-import { CAP_REACHED, RACE_CAP_REACHED, dailyCapReached, londonDayStart, photoProblem, type SocialLane } from './rules';
+import { CAP_REACHED, IN_PROGRESS_REASON, RACE_CAP_REACHED, dailyCapReached, londonDayStart, photoProblem, type SocialLane } from './rules';
 import { isSocialPostingEnabled, setSocialPostingEnabled } from './settings';
 import { storyTag } from './tag';
 
@@ -96,7 +96,7 @@ export const liveSocialDeps: SocialDeps = {
   claim: async (storyId, slug) => {
     try {
       // Claimed as "failed" first: if the process dies part way, the story is still never posted twice.
-      return (await prisma.social_posts.create({ data: { story_id: storyId, slug, status: 'failed', reason: 'interrupted before finishing' } })).id;
+      return (await prisma.social_posts.create({ data: { story_id: storyId, slug, status: 'failed', reason: IN_PROGRESS_REASON } })).id;
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null;
       throw e;

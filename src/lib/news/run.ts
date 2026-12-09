@@ -272,6 +272,8 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
   const monthBefore = await d.monthSpentUsd(now);
   const people: string[] = [];
   const publishedIds: number[] = [];
+  /** Stories this run tagged as a race roundup: they post in the race lane, outside the news plan. */
+  const raceRoundups = new Map<number, string>();
   // Titles this run has published (or, on a dry run, would have): the same-event check below
   // compares each later story with them as well as with the last 14 days' stories.
   const publishedThisRun: string[] = [];
@@ -391,7 +393,8 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
           // writes no second one. Tagged before the social step so it posts in the race lane.
           const ult = MUST_COVER.find((e) => e.name === b.mustCover && e.topic === 'trail_ultra');
           const ed = ult?.editions.find((x) => { const n = daysAfterEnd(now, x); return n >= 0 && n <= 7; });
-          if (ult && ed) await d.tagRace(storyId, ult.name, ed.start, 'roundup').catch((e) => console.warn(`race tag failed for story ${storyId}: ${errorText(e)}`));
+          if (ult && ed && await d.tagRace(storyId, ult.name, ed.start, 'roundup').catch((e) => { console.warn(`race tag failed for story ${storyId}: ${errorText(e)}`); return false; }))
+            raceRoundups.set(storyId, slug);
         }
       }
       await save(`${slug}.json`, story);
@@ -411,7 +414,14 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
   if (!dryRun && publishedIds.length) {
     const failed = (e: unknown) => ({ status: 'failed', reason: `error: ${errorText(e)}`, costUsd: 0 });
     try {
-      const plan = planSocialRun(await d.socialStories(publishedIds), await d.socialCapReached());
+      // A tagged roundup goes straight to social, which takes the race lane (and its cap) from race_kind.
+      for (const [id, slug] of raceRoundups) {
+        const s = await d.social(id).catch(failed);
+        log.costUsd += s.costUsd;
+        (log.social ??= []).push({ slug, status: s.status, reason: s.reason ?? null });
+      }
+      const newsIds = publishedIds.filter((id) => !raceRoundups.has(id));
+      const plan = newsIds.length ? planSocialRun(await d.socialStories(newsIds), await d.socialCapReached()) : { post: null, skip: [] };
       if (plan.post) {
         const s = await d.social(plan.post.id).catch(failed);
         log.costUsd += s.costUsd; // OpenRouter only; Claude key spend is in claudeCreditSpentThisRun()

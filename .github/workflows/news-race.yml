@@ -15,15 +15,20 @@ permissions: { contents: read }
 jobs:
   race:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    # Research is up to 15 min a call x 5 calls, plus writing: a kill between publish and tag repeats a story.
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci && npx prisma generate
       - run: npm install -g @anthropic-ai/claude-code
-      - run: npm run news:race -- ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }} ${{ (github.event_name == 'workflow_dispatch' && inputs.event != '') && format('--event "{0}"', inputs.event) || '' }} ${{ (github.event_name == 'workflow_dispatch' && inputs.kind != '') && format('--kind {0}', inputs.kind) || '' }}
+      # Inputs arrive through env, never interpolated into the script (a scheduled run has none: all empty).
+      - run: npm run news:race -- ${DRY_RUN:+--dry-run} ${EVENT:+--event "$EVENT"} ${KIND:+--kind "$KIND"}
         env:
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '' }}
+          EVENT: ${{ github.event_name == 'workflow_dispatch' && inputs.event || '' }}
+          KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || '' }}
           DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

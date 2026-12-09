@@ -194,7 +194,8 @@ export async function researchToCandidates(
       summary: '',
       text: readable ? fetched : p.text,
       imageUrl: first ? r.photo?.url ?? null : null,
-      photoCredit: first ? r.photo?.credit ?? null : null,
+      // The prompt asks for "Photo: ..."; creditLine adds its own "Photo: ".
+      photoCredit: first ? r.photo?.credit.replace(/^photo:\s*/i, '') ?? null : null,
     });
   }
   return out;

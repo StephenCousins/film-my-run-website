@@ -104,6 +104,11 @@ describe('researchEdition', () => {
 });
 
 describe('researchToCandidates', () => {
+  it('drops a leading "Photo:" from the credit (creditLine adds its own)', async () => {
+    const cands = await researchToCandidates({ ...research, photo: { url: research.photo!.url, credit: 'photo:  Jane Doe / Western States' } }, now, async () => longPage());
+    expect(cands[0].photoCredit).toBe('Jane Doe / Western States');
+  });
+
   it('prefers the fetched text and puts the photo on the first candidate only', async () => {
     const cands = await researchToCandidates(research, now, async () => longPage());
     expect(cands.map((c) => [c.url, c.source, c.title])).toEqual([
@@ -112,7 +117,7 @@ describe('researchToCandidates', () => {
     ]);
     expect(cands.every((c) => c.text?.includes('Jim Walmsley'))).toBe(true);
     expect(cands[0].pubDate.toISOString()).toBe('2027-06-20T10:00:00.000Z');
-    expect([cands[0].imageUrl, cands[0].photoCredit]).toEqual(['https://media.wserrace.test/start.jpg', 'Photo: Western States']);
+    expect([cands[0].imageUrl, cands[0].photoCredit]).toEqual(['https://media.wserrace.test/start.jpg', 'Western States']);
     expect([cands[1].imageUrl, cands[1].photoCredit]).toEqual([null, null]);
   });
 

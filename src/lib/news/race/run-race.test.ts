@@ -113,6 +113,44 @@ describe('runRace', () => {
     expect(r2.skipped.filter((s) => s.reason === 'research cap (5 calls)')).toHaveLength(2);
   });
 
+  it('the story photo only ever comes from the first research candidate (never an outlet photo)', async () => {
+    const outlet: Candidate = { ...cand, url: 'https://outlet.test/report', source: 'Outlet', imageUrl: 'https://outlet.test/photo.jpg', photoCredit: 'Outlet' };
+    const first: Candidate = { ...cand, imageUrl: 'https://race.test/photo.jpg', photoCredit: 'Race' };
+    const { deps, calls } = setup({ toCandidates: async () => [first, outlet] });
+    await runRace({ now, dryRun: false, deps });
+    const fetched: string[] = [];
+    const fetch = (async (u: string) => { fetched.push(String(u)); return new Response(null, { status: 404 }); }) as unknown as typeof globalThis.fetch;
+    const b = { key: 'k', headline: 'H', items: [first, outlet, { ...outlet, url: 'https://more.test/x', imageUrl: 'https://more.test/p.jpg' }], verdicts: [], alreadyCovered: false } as unknown as Bundle;
+    const img = await calls.runNews[0].deps!.image!(b, 'slug', { fetch, upload: async () => 'https://r2.test/slug.webp' });
+    expect(fetched).toEqual(['https://race.test/photo.jpg']);
+    expect(img.credit).toBeNull(); // the race photo failed: branded card, not the outlet's
+  });
+
+  it('a preview with no page from the race site is skipped (search-fallback pages are not enough); a roundup is not', async () => {
+    const outletOnly: Candidate = { ...cand, url: 'https://www.outlet.test/last-year-preview' };
+    const p = setup({ toCandidates: async () => [outletOnly], research: async () => research({ confirmedStart: null, factSheet: '' }) });
+    const r = await runRace({ now, dryRun: false, deps: p.deps });
+    expect(p.calls.runNews).toHaveLength(0);
+    expect(r.skipped).toEqual([{ event: 'Winter Downs 100', kind: 'preview', reason: 'no race-site source' }]);
+    const www = setup({ toCandidates: async () => [{ ...cand, url: 'https://www.race.test/entrants' }] });
+    expect((await runRace({ now, dryRun: false, deps: www.deps })).published).toHaveLength(1);
+    const e = ev('R', [ed('2026-12-04', '2026-12-06')]);
+    const rd = setup({ due: () => [{ event: e, edition: e.editions[0], kind: 'roundup' }], toCandidates: async () => [outletOnly] });
+    expect((await runRace({ now, dryRun: false, deps: rd.deps })).published).toHaveLength(1);
+  });
+
+  it('a tag that fails (false or throws) after publishing is logged loudly with event, edition, kind and story', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await runRace({ now, dryRun: false, deps: setup({ tag: async () => false }).deps });
+    await runRace({ now, dryRun: false, deps: setup({ tag: async () => { throw new Error('db down'); } }).deps });
+    const lines = err.mock.calls.map((c) => String(c[0]));
+    expect(lines).toHaveLength(2);
+    for (const l of lines) expect(l).toMatch(/Winter Downs 100.*2026-12-11.*preview.*story-1/);
+    expect(lines[1]).toMatch(/db down/);
+    vi.restoreAllMocks();
+  });
+
   describe('--event', () => {
     it('picks the next edition for a preview, bypassing timing', async () => {
       const { deps, calls } = setup({ due: () => [] });
@@ -281,9 +319,10 @@ describe('rewriteRoundup', () => {
       readDraft: async () => draft,
       oldContent: async () => '<p>old</p><figure>F</figure>',
       update: async (...a) => { updates.push(a); },
+      storySlug: async () => 'old-slug',
       ...over,
     };
-    return { run: () => rewriteRoundup({ now, dryRun, event: e, notes: 'He saw it.', outDir: '/tmp/x', deps }), updates, runs };
+    return { run: (notes = 'He saw it.') => rewriteRoundup({ now, dryRun, event: e, notes, outDir: '/tmp/x', deps }), updates, runs };
   }
   it('updates title, excerpt and content of the tagged story; notes reach runNews; always a dry run of runNews', async () => {
     const t = rw();
@@ -303,6 +342,30 @@ describe('rewriteRoundup', () => {
   it('research failing stops with an error and changes nothing', async () => {
     const t = rw({ research: async () => null });
     await expect(t.run()).rejects.toThrow();
+    expect(t.updates).toEqual([]);
+  });
+  it("Stephen's notes are a source the fact-check can see, at the story's own URL", async () => {
+    const t = rw();
+    await t.run();
+    const cands = await t.runs[0].deps!.gather!(now);
+    expect(cands[0]).toBe(cand);
+    expect(cands.at(-1)).toMatchObject({ source: 'Film My Run (Stephen at the race)', url: 'https://filmmyrun.com/news/old-slug', text: 'He saw it.', imageUrl: null, photoCredit: null });
+  });
+  it('a title already used recently does not stop the rewrite (recentSlugs is empty)', async () => {
+    const t = rw();
+    await t.run();
+    expect(await t.runs[0].deps!.recentSlugs!(now)).toEqual(new Set());
+  });
+  it('empty or whitespace notes are rejected before any research', async () => {
+    let researched = false;
+    const t = rw({ research: async () => { researched = true; return research(); } });
+    await expect(t.run('  \n ')).rejects.toThrow(/notes/);
+    expect(researched).toBe(false);
+    expect(t.updates).toEqual([]);
+  });
+  it('a draft with no paragraphs changes nothing', async () => {
+    const t = rw({ readDraft: async () => ({ ...draft, paragraphs: [] }) });
+    await expect(t.run()).rejects.toThrow(/no paragraphs/);
     expect(t.updates).toEqual([]);
   });
 });

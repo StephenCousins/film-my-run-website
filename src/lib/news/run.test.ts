@@ -649,6 +649,38 @@ describe('the social post step', () => {
     expect(log2.social).toEqual([{ slug: '(social step)', status: 'failed', reason: 'error: db down' }]);
   });
 
+  describe('a run that also tags a race roundup (race lane, not the news plan)', () => {
+    // cand(1) becomes the Trailfest 100 results story (tagged roundup), cand(2) an ordinary news story.
+    const mixed = (over: Record<string, unknown> = {}) => {
+      const tagged: number[] = [];
+      const planned: number[][] = [];
+      const r = socialDeps({
+        gather: async () => [{ ...cand(1), title: 'Trailfest: who won', pubDate: new Date('2027-10-11T05:00:00Z') }, { ...cand(2), pubDate: new Date('2027-10-11T05:00:00Z') }],
+        group: async (items: { c: Candidate; v: Verdict }[]) => ({ costUsd: 0, bundles: items.map(({ c, v }) => ({ key: `e${c.articleId}`, headline: c.articleId === 1 ? 'Trailfest results' : `E${c.articleId}`, items: [c], verdicts: [v], alreadyCovered: false })) }),
+        tagRace: async (id: number) => { tagged.push(id); return true; },
+        ...over,
+      });
+      const ss = (r.d as Record<string, unknown>).socialStories as (ids: number[]) => Promise<unknown[]>;
+      (r.d as Record<string, unknown>).socialStories = async (ids: number[]) => { planned.push(ids); return ss(ids); };
+      return { ...r, tagged, planned };
+    };
+    it('posts both: the news story in the news lane and the roundup straight through social (its race lane)', async () => {
+      const { d, posted, skipped, tagged, planned } = mixed();
+      const log = await runNews({ now: new Date('2027-10-11T06:00:00Z'), dryRun: false, deps: d as never });
+      expect(log.published).toHaveLength(2);
+      expect(tagged).toHaveLength(1);
+      expect(planned).toEqual([[101, 102].filter((id) => id !== tagged[0])]);
+      expect(posted.sort()).toEqual([101, 102]);
+      expect(skipped).toEqual([]);
+    });
+    it('the news cap reached: the roundup still posts', async () => {
+      const { d, posted, skipped, tagged } = mixed({ socialCapReached: async () => true });
+      await runNews({ now: new Date('2027-10-11T06:00:00Z'), dryRun: false, deps: d as never });
+      expect(posted).toEqual(tagged);
+      expect(skipped.map(([id, r]) => [id === tagged[0], r])).toEqual([[false, 'daily cap reached']]);
+    });
+  });
+
   it('a dry run makes no social post and records nothing', async () => {
     const social = vi.fn();
     const socialSkip = vi.fn();

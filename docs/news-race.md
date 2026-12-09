@@ -26,6 +26,7 @@ Printed as `SKIPPED: <event> <kind>: <reason>`.
 
 - `date not confirmed (<date>)`: the research found a different start date (or `unknown`). Check the race, then edit that edition in `must-cover.json` by hand and push. The job never commits.
 - `no official results yet`: the roundup tries again tomorrow, until its window ends.
+- `no race-site source`: a preview found no page on the race's own site (only outlet or search pages, which may be last year's). Rerun later or check the race's links in `must-cover.json`.
 - `research failed`, `no usable sources`: nothing to write from. Rerun later; a race with thin coverage may stay skipped.
 - `already covered`: that kind is already published for the edition. Nothing to do.
 - `no edition to cover`: `--event` named a race with no matching edition.
@@ -36,15 +37,15 @@ Printed as `SKIPPED: <event> <kind>: <reason>`.
 ## When Stephen was there: `--notes`
 
 `npm run news:race -- --event "X" --kind roundup --notes notes.txt` rewrites the already published roundup in place from his notes.
-No push and no social post for the rewrite.
+No push and no social post for the rewrite. His notes go to the writer and are also a fact-check source, so his own observations stay in. An empty notes file is refused before any research.
 
 ## His own photos: `news:race-photos`
 
 `npm run news:race-photos -- <story id> <dir> [--no-social]`
 
-- First image in `<dir>` (by file name) is the hero, the rest are body figures.
+- First image in `<dir>` (by file name) is the hero, the rest are body figures. JPEG, PNG or WebP only (convert HEIC first).
 - `<dir>/captions.txt`: one line per body image, in order.
-- Safe to rerun: same R2 keys, no duplicate figures.
+- Rerunning re-uploads to the same R2 keys and adds no duplicate figures. It never posts twice: social-post runs one at a time per story, a story already posted is refused, and a post still in progress (claimed under 30 minutes ago) is never cleared.
 - If the story's social post was skipped for a photo reason (or never made) it posts now, against the race allowance. `--no-social` stops that.
 
 ## Social
@@ -53,4 +54,4 @@ Race stories have their own one-a-day post allowance, separate from news. Over i
 
 ## Launch state (9 Dec 2026)
 
-The cron is commented out in `news-race.yml`. Enable it after Stephen approves the first dry-run draft. Story 183 is tagged as the Winter Downs 200 preview. The first live run is the next cron morning; check its result.
+The cron is commented out in `news-race.yml`. Do not enable it until the final-review fixes (9 Dec 2026) are deployed and Stephen has approved the first dry-run draft. Story 183 is tagged as the Winter Downs 200 preview. The first live run is the next cron morning; check its result.

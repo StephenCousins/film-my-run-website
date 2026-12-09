@@ -1,10 +1,10 @@
 import { londonClock } from '@/lib/push/news-push';
 
-/** Did this news_runs summary come from a finished daily run? Failed (error), on-demand and monthly-refresh rows do not count. */
+/** Did this news_runs summary come from a finished daily run? Failed (error), on-demand, monthly-refresh and race-job (news:race) rows do not count. */
 export function isCompletedDailyRun(summary: unknown): boolean {
   if (!summary || typeof summary !== 'object') return false;
-  const s = summary as { error?: unknown; onDemand?: unknown; monthlyRefresh?: unknown };
-  return !s.error && !s.onDemand && !s.monthlyRefresh;
+  const s = summary as { error?: unknown; onDemand?: unknown; monthlyRefresh?: unknown; race?: unknown };
+  return !s.error && !s.onDemand && !s.monthlyRefresh && !s.race;
 }
 
 /** The UTC instant London midnight starts the given London day (YYYY-MM-DD), correct across BST/GMT. */
