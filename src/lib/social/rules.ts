@@ -10,9 +10,14 @@ export const SOCIAL_CONFIG = {
    * with no suitable story posts nothing (Stephen, 26 Nov 2026).
    */
   maxPostsPerDay: 1,
+  /** Race stories (previews, roundups) get their own one a day, separate from the news one (race coverage, Dec 2026). */
+  maxRacePostsPerDay: 1,
   /** settings.key of the admin on/off switch; missing means off. */
   switchKey: 'social_posting_enabled',
 } as const;
+
+/** A story with news_stories.race_kind set is in the race lane; every other story is news. */
+export type SocialLane = 'news' | 'race';
 
 /** The bits of a news_stories row the photo rule needs. */
 export interface PhotoFacts {
@@ -45,8 +50,8 @@ export function londonDayStart(now: Date): Date {
 }
 
 /** Is the day's cap used up, given how many posts went out since londonDayStart? */
-export function dailyCapReached(postedToday: number): boolean {
-  return postedToday >= SOCIAL_CONFIG.maxPostsPerDay;
+export function dailyCapReached(postedToday: number, lane: SocialLane = 'news'): boolean {
+  return postedToday >= (lane === 'race' ? SOCIAL_CONFIG.maxRacePostsPerDay : SOCIAL_CONFIG.maxPostsPerDay);
 }
 
 /** A settings value as the switch: on only when it is exactly true (or { enabled: true }). */
@@ -58,6 +63,7 @@ export function switchIsOn(value: unknown): boolean {
 /** The skip reasons for the news run's other stories (planSocialRun). */
 export const NOT_CHOSEN = 'not chosen today';
 export const CAP_REACHED = 'daily cap reached';
+export const RACE_CAP_REACHED = 'race cap reached';
 
 /** A story the news run has just published, as the social step needs it. */
 export interface SocialChoice extends PhotoFacts {
@@ -100,5 +106,5 @@ export function planSocialRun(stories: SocialChoice[], capReached: boolean): Soc
  */
 export function isQuietSkip(status: string, reason: string | null | undefined): boolean {
   if (status !== 'skipped' || !reason) return false;
-  return ['no photo', 'branded fallback', CAP_REACHED, NOT_CHOSEN].includes(reason) || reason.startsWith('photo too small');
+  return ['no photo', 'branded fallback', CAP_REACHED, RACE_CAP_REACHED, NOT_CHOSEN].includes(reason) || reason.startsWith('photo too small');
 }

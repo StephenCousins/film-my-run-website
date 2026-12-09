@@ -205,3 +205,12 @@ Stephen can ask for a story to go out even when today's post has gone (9 Dec 202
 **Social post** workflow (`gh workflow run social-post.yml -f story_id=<id>`): `scripts/social-post.ts` clears that
 story's skipped or failed row and posts it with the cap ignored. A story that already went out is refused. The
 switch, the photo rule and the account lock still apply.
+
+## Two lanes: news and race stories
+
+Race stories (previews and roundups, `news_stories.race_kind` set) have their own one-a-day allowance, separate
+from the news one: a news post never blocks a race story and the other way round. A race story over its allowance is
+skipped `race cap reached` (news stays `daily cap reached`). The lane is the story's own `race_kind` unless the caller
+passes one. The workflow's `cap` input picks the manual-post behaviour: `none` (default) ignores the allowance as
+above; `race` respects the story's lane allowance. Either way the switch, photo rule, one-row-per-story check and
+account lock still apply.

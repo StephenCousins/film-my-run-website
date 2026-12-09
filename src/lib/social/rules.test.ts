@@ -88,3 +88,13 @@ describe('which social outcomes the news email leaves out', () => {
     expect(isQuietSkip('skipped', null)).toBe(false);
   });
 });
+
+describe('lanes', () => {
+  it('each lane has its own one-a-day allowance', async () => {
+    const { SOCIAL_CONFIG } = await import('./rules');
+    expect(SOCIAL_CONFIG.maxRacePostsPerDay).toBe(1);
+    expect(dailyCapReached(1, 'race')).toBe(true);
+    expect(dailyCapReached(0, 'race')).toBe(false);
+    expect(dailyCapReached(1)).toBe(true);
+  });
+});

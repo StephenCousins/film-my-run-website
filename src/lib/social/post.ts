@@ -11,7 +11,7 @@ import { uploadToR2 } from '@/lib/r2';
 import { cardJpeg, renderCard, type CardInput } from './card';
 import { writeSocialCopy, type CopyStory, type SocialCopy } from './copy';
 import { metaCredentials, postToFacebook, postToInstagram, verifyAccountLock, type LockResult, type MetaCredentials, type PlatformResult } from './meta';
-import { CAP_REACHED, dailyCapReached, londonDayStart, photoProblem } from './rules';
+import { CAP_REACHED, RACE_CAP_REACHED, dailyCapReached, londonDayStart, photoProblem, type SocialLane } from './rules';
 import { isSocialPostingEnabled, setSocialPostingEnabled } from './settings';
 import { storyTag } from './tag';
 
@@ -37,6 +37,8 @@ export interface StoryRow {
   topic: string | null;
   importance: number | null;
   published_at: Date | null;
+  /** Set for race stories (previews, roundups): they use the race lane. */
+  race_kind?: string | null;
 }
 
 type RowUpdate = Partial<{
@@ -53,8 +55,8 @@ export interface SocialDeps {
   /** Makes the story's social_posts row; null if it already has one (never post a story twice). */
   claim: (storyId: number, slug: string) => Promise<number | null>;
   update: (rowId: number, data: RowUpdate) => Promise<void>;
-  /** Posts that went out (posted or partial) since this instant. */
-  postedSince: (since: Date) => Promise<number>;
+  /** Posts in that lane that went out (posted or partial) since this instant. */
+  postedSince: (since: Date, lane: SocialLane) => Promise<number>;
   switchOn: () => Promise<boolean>;
   credentials: () => MetaCredentials | null;
   /** The account lock (meta.ts verifyAccountLock): are the IDs and token really Film My Run's? */
@@ -85,7 +87,7 @@ export const liveSocialDeps: SocialDeps = {
   now: () => new Date(),
   loadStory: (id) => prisma.news_stories.findUnique({
     where: { id },
-    select: { id: true, slug: true, title: true, excerpt: true, content: true, status: true, image_url: true, photo_credit: true, image_source_width: true, topic: true, importance: true, published_at: true },
+    select: { id: true, slug: true, title: true, excerpt: true, content: true, status: true, image_url: true, photo_credit: true, image_source_width: true, topic: true, importance: true, published_at: true, race_kind: true },
   }),
   verdictTypes: async (storyId) =>
     (await prisma.news_items.findMany({ where: { story_id: storyId }, select: { verdict: true } }))
@@ -101,7 +103,12 @@ export const liveSocialDeps: SocialDeps = {
     }
   },
   update: async (rowId, data) => { await prisma.social_posts.update({ where: { id: rowId }, data }); },
-  postedSince: (since) => prisma.social_posts.count({ where: { status: { in: ['posted', 'partial'] }, posted_at: { gte: since } } }),
+  // social_posts has no relation to news_stories: look the stories up by id, then split by race_kind.
+  postedSince: async (since, lane) => {
+    const rows = await prisma.social_posts.findMany({ where: { status: { in: ['posted', 'partial'] }, posted_at: { gte: since } }, select: { story_id: true } });
+    if (rows.length === 0) return 0;
+    return prisma.news_stories.count({ where: { id: { in: rows.map((r) => r.story_id) }, race_kind: lane === 'race' ? { not: null } : null } });
+  },
   switchOn: isSocialPostingEnabled,
   credentials: () => metaCredentials(),
   verifyLock: (c) => verifyAccountLock(c),
@@ -119,7 +126,8 @@ export const liveSocialDeps: SocialDeps = {
  * 1. one row per story (claim): a story already tried is left alone;
  * 2. Stephen's photo rule (photoProblem): no real photo, the branded card, or a source photo
  *    under 900px wide means no post;
- * 3. the daily cap: 1 post per UK day (SOCIAL_CONFIG.maxPostsPerDay);
+ * 3. the daily cap: 1 post per UK day per lane (maxPostsPerDay for news, maxRacePostsPerDay for
+ *    race stories; opts.ignoreCap skips only this step);
  * 4. Claude writes the headline and captions, the card is rendered and stored on R2
  *    (social/<slug>.jpg; Meta needs a public URL, and /admin/social shows it);
  * 5. only if the admin switch is on AND all five Meta settings are present;
@@ -129,7 +137,11 @@ export const liveSocialDeps: SocialDeps = {
  * 7. Facebook, then Instagram, each on its own (one can succeed while the other fails).
  * Steps 2 and 3 come before any AI call, so a skip costs nothing.
  */
-export async function socialPostForStory(storyId: number, over: Partial<SocialDeps> = {}): Promise<SocialOutcome> {
+export async function socialPostForStory(
+  storyId: number,
+  over: Partial<SocialDeps> = {},
+  opts: { lane?: SocialLane; /** Skips ONLY the daily allowance; every other rule still applies. */ ignoreCap?: boolean } = {},
+): Promise<SocialOutcome> {
   const d: SocialDeps = { ...liveSocialDeps, ...over };
   const claudeBefore = claudeCreditSpentThisRun();
   let costUsd = 0;
@@ -151,7 +163,8 @@ export async function socialPostForStory(storyId: number, over: Partial<SocialDe
     const photo = photoProblem(story);
     if (photo) return await finish('skipped', photo);
     const now = d.now();
-    if (dailyCapReached(await d.postedSince(londonDayStart(now)))) return await finish('skipped', CAP_REACHED);
+    const lane: SocialLane = opts.lane ?? (story.race_kind ? 'race' : 'news');
+    if (!opts.ignoreCap && dailyCapReached(await d.postedSince(londonDayStart(now), lane), lane)) return await finish('skipped', lane === 'race' ? RACE_CAP_REACHED : CAP_REACHED);
 
     const tag = storyTag({
       title: story.title, excerpt: story.excerpt, topic: story.topic, importance: story.importance,
@@ -199,10 +212,10 @@ export async function socialPostForStory(storyId: number, over: Partial<SocialDe
   }
 }
 
-/** Is today's (UK day's) post already out? */
-export async function socialCapReached(over: Partial<SocialDeps> = {}): Promise<boolean> {
+/** Is today's (UK day's) post in this lane already out? */
+export async function socialCapReached(over: Partial<SocialDeps> = {}, lane: SocialLane = 'news'): Promise<boolean> {
   const d: SocialDeps = { ...liveSocialDeps, ...over };
-  return dailyCapReached(await d.postedSince(londonDayStart(d.now())));
+  return dailyCapReached(await d.postedSince(londonDayStart(d.now()), lane), lane);
 }
 
 /**

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RACE_CAP_REACHED } from './rules';
 import { recordSocialSkip, socialCapReached, socialPostForStory, type SocialDeps, type StoryRow } from './post';
 
 const NOW = new Date('2026-11-26T09:00:00Z');
@@ -212,6 +213,57 @@ describe('the rules', () => {
   it('an unpublished story is not posted', async () => {
     const { d } = fakes({ loadStory: async () => ({ ...story, status: 'held' }) });
     expect((await socialPostForStory(11, d)).status).toBe('skipped');
+  });
+});
+
+describe('two lanes: news and race stories each get their own post a day', () => {
+  const raceStory: StoryRow = { ...story, id: 12, slug: 'wd200-preview', race_kind: 'preview' };
+  // A fake day: one news post and/or one race post already out.
+  const day = (out: { news?: number; race?: number }) => async (_since: Date, lane: 'news' | 'race') => (lane === 'race' ? out.race ?? 0 : out.news ?? 0);
+  it('a race story with a race post out today is skipped "race cap reached"', async () => {
+    const { d } = fakes({ loadStory: async () => raceStory, postedSince: day({ race: 1 }) });
+    expect(await socialPostForStory(12, d)).toMatchObject({ status: 'skipped', reason: RACE_CAP_REACHED });
+    expect(RACE_CAP_REACHED).toBe('race cap reached');
+    expect(d.copy).not.toHaveBeenCalled();
+  });
+  it('a news story the same day still posts', async () => {
+    const { d } = fakes({ postedSince: day({ race: 1 }), switchOn: async () => false });
+    await socialPostForStory(11, d);
+    expect(d.copy).toHaveBeenCalledTimes(1);
+  });
+  it('a news post today does not block a race story', async () => {
+    const { d } = fakes({ loadStory: async () => raceStory, postedSince: day({ news: 1 }), switchOn: async () => false });
+    await socialPostForStory(12, d);
+    expect(d.copy).toHaveBeenCalledTimes(1);
+  });
+  it('a news story with a news post out is still "daily cap reached"', async () => {
+    const { d } = fakes({ postedSince: day({ news: 1 }) });
+    expect(await socialPostForStory(11, d)).toMatchObject({ reason: 'daily cap reached' });
+  });
+  it('opts.lane overrides the story\'s own kind', async () => {
+    const { d } = fakes({ loadStory: async () => raceStory, postedSince: day({ news: 1 }) });
+    expect(await socialPostForStory(12, d, { lane: 'news' })).toMatchObject({ reason: 'daily cap reached' });
+  });
+  it('ignoreCap posts regardless of the allowance', async () => {
+    const { d } = fakes({ loadStory: async () => raceStory, postedSince: day({ race: 1, news: 1 }), switchOn: async () => false });
+    expect((await socialPostForStory(12, d, { ignoreCap: true })).reason).toBe('posting switched off');
+    expect(d.copy).toHaveBeenCalledTimes(1);
+  });
+  it('ignoreCap still refuses a story that already has a row, a missing photo, and a switched-off account lock', async () => {
+    const dup = fakes({ claim: async () => null, postedSince: day({}) });
+    expect(await socialPostForStory(11, dup.d, { ignoreCap: true })).toMatchObject({ status: 'skipped', reason: expect.stringContaining('never posted twice') });
+    expect(dup.d.copy).not.toHaveBeenCalled();
+    const nophoto = fakes({ loadStory: async () => ({ ...story, image_url: null }) });
+    expect((await socialPostForStory(11, nophoto.d, { ignoreCap: true })).reason).toBe('no photo');
+    fakeGraph(false, { ig: { username: 'someoneelse' } });
+    const locked = fakes();
+    expect((await socialPostForStory(11, locked.d, { ignoreCap: true })).reason).toMatch(/^account lock/);
+    expect(graphCalls().filter(([, i]) => (i as RequestInit)?.method === 'POST')).toHaveLength(0);
+  });
+  it('socialCapReached takes a lane, news by default', async () => {
+    const { d } = fakes({ postedSince: day({ race: 1 }) });
+    expect(await socialCapReached(d)).toBe(false);
+    expect(await socialCapReached(d, 'race')).toBe(true);
   });
 });
 
