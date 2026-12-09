@@ -28,6 +28,7 @@
     "news:unimage": "tsx --tsconfig tsconfig.json scripts/news-unimage.ts",
     "news:story": "tsx --tsconfig tsconfig.json scripts/news-story.ts",
     "news:race": "tsx --tsconfig tsconfig.json scripts/news-race.ts",
+    "news:race-photos": "tsx --tsconfig tsconfig.json scripts/news-race-photos.ts",
     "social:post": "tsx --tsconfig tsconfig.json scripts/social-post.ts",
     "social:sample": "tsx --tsconfig tsconfig.json scripts/social-sample.ts",
     "runners:gather": "tsx --tsconfig tsconfig.json scripts/runners-gather.ts",
