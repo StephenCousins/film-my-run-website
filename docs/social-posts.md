@@ -198,3 +198,10 @@ everything else depends on them.
 If a post fails, the reason is on `/admin/social` (and in the run email: "Social post failed: ..."). An "Invalid
 OAuth access token" (code 190) means the token has expired or been revoked: make a new one (step 6) and replace the
 `META_FB_PAGE_ACCESS_TOKEN` secret.
+
+## Posting one story by hand, past the cap
+
+Stephen can ask for a story to go out even when today's post has gone (9 Dec 2026, Winter Downs 200). Run the
+**Social post** workflow (`gh workflow run social-post.yml -f story_id=<id>`): `scripts/social-post.ts` clears that
+story's skipped or failed row and posts it with the cap ignored. A story that already went out is refused. The
+switch, the photo rule and the account lock still apply.

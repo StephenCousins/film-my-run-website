@@ -1,0 +1,34 @@
+name: Social post
+# Post one published news story to Facebook + Instagram now, past the one-a-day cap (scripts/social-post.ts).
+on:
+  workflow_dispatch:
+    inputs:
+      story_id: { description: 'news_stories.id', type: string, required: true }
+permissions: { contents: read }
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npx prisma generate
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm run social:post -- "$STORY_ID"
+        env:
+          STORY_ID: ${{ inputs.story_id }}
+          DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_CREDIT_API_KEY: ${{ secrets.ANTHROPIC_CREDIT_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          META_FB_PAGE_ID: ${{ secrets.META_FB_PAGE_ID }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_FB_PAGE_ACCESS_TOKEN: ${{ secrets.META_FB_PAGE_ACCESS_TOKEN }}
+          META_FB_PAGE_USERNAME_EXPECTED: ${{ secrets.META_FB_PAGE_USERNAME_EXPECTED }}
+          META_IG_USERNAME_EXPECTED: ${{ secrets.META_IG_USERNAME_EXPECTED }}
