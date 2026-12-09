@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { raceRunLog, runRace, type RaceDeps } from './run-race';
+import { raceRunLog, rewriteContent, rewriteRoundup, runRace, type RaceDeps, type RewriteDeps } from './run-race';
 import { NewsRunError, runNews } from '../run';
 import { MUST_COVER, type Edition, type MustCoverEvent } from '../must-cover';
 import type { Research } from './research';
@@ -250,5 +250,59 @@ describe('runRace', () => {
     expect(outcome[101].status).toBe('posted');
     expect(outcome[102]).toEqual({ status: 'skipped', reason: 'race cap reached', cost_usd: 0, claude_cost_usd: 0 });
     vi.restoreAllMocks();
+  });
+});
+
+describe('rewriteContent', () => {
+  const fig = (n: number) => `<figure><img src="https://r2.test/${n}.jpg"><figcaption>Cap ${n}</figcaption></figure>`;
+  it('keeps every figure, in order, after the first paragraph', () => {
+    const old = `<p>Old one</p>\n${fig(1)}\n<p>Old two</p>\n${fig(2)}`;
+    expect(rewriteContent(old, ['New <one> & co', 'New two'])).toBe(`<p>New &lt;one&gt; &amp; co</p>\n${fig(1)}\n${fig(2)}\n<p>New two</p>`);
+  });
+  it('no figures: just the paragraphs', () => {
+    expect(rewriteContent('<p>Old</p>', ['A', 'B'])).toBe('<p>A</p>\n<p>B</p>');
+  });
+  it('no paragraphs: figures go at the end', () => {
+    expect(rewriteContent(fig(1), [])).toBe(fig(1));
+  });
+});
+
+describe('rewriteRoundup', () => {
+  const e = ev('R', [ed('2026-12-04', '2026-12-06')]);
+  const draft = { slug: 'new-slug', title: 'T', excerpt: 'X', paragraphs: ['P1', 'P2'] };
+  function rw(over: Partial<RewriteDeps> = {}, dryRun = false) {
+    const updates: unknown[][] = [];
+    const runs: Parameters<typeof runNews>[0][] = [];
+    const deps: Partial<RewriteDeps> = {
+      raceTags: async () => [{ event: 'R', edition: '2026-12-04', kind: 'roundup', storyId: 7 }],
+      research: async () => research(),
+      toCandidates: async () => [cand],
+      runNews: async (o) => { runs.push(o); return { ...emptyLog(), published: [{ slug: 'new-slug', title: 'T' }] }; },
+      readDraft: async () => draft,
+      oldContent: async () => '<p>old</p><figure>F</figure>',
+      update: async (...a) => { updates.push(a); },
+      ...over,
+    };
+    return { run: () => rewriteRoundup({ now, dryRun, event: e, notes: 'He saw it.', outDir: '/tmp/x', deps }), updates, runs };
+  }
+  it('updates title, excerpt and content of the tagged story; notes reach runNews; always a dry run of runNews', async () => {
+    const t = rw();
+    await t.run();
+    expect(t.updates).toEqual([[7, { title: 'T', excerpt: 'X', content: '<p>P1</p>\n<figure>F</figure>\n<p>P2</p>' }]]);
+    expect(t.runs[0].dryRun).toBe(true);
+  });
+  it('dry run writes nothing', async () => {
+    const t = rw({}, true);
+    await t.run();
+    expect(t.updates).toEqual([]);
+  });
+  it('no tagged roundup: error, nothing researched', async () => {
+    const t = rw({ raceTags: async () => [], research: async () => { throw new Error('no'); } });
+    await expect(t.run()).rejects.toThrow('no published roundup to rewrite');
+  });
+  it('research failing stops with an error and changes nothing', async () => {
+    const t = rw({ research: async () => null });
+    await expect(t.run()).rejects.toThrow();
+    expect(t.updates).toEqual([]);
   });
 });

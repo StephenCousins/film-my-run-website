@@ -73,11 +73,14 @@ export interface RunDeps {
 
 const esc = (p: string) => p.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!);
 
+/** The stored HTML for a story's paragraphs. */
+export const storyContent = (paragraphs: string[]) => paragraphs.map((p) => `<p>${esc(p)}</p>`).join('\n');
+
 async function saveStory(s: StoryToPublish, status: 'published' | 'held', heldReason: string | null): Promise<number> {
   return prisma.$transaction(async (tx) => {
     const story = await tx.news_stories.create({ data: {
       slug: s.slug, title: s.title, excerpt: s.excerpt,
-      content: s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('\n'),
+      content: storyContent(s.paragraphs),
       image_url: s.imageUrl, photo_credit: s.photoCredit, image_source_width: s.imageSourceWidth ?? null,
       source_url: s.sources[0]?.url ?? '', sources: s.sources as unknown as Prisma.InputJsonValue,
       topic: s.topic, is_uk: s.isUk, importance: s.importance, priority: 100 - s.importance * 10,

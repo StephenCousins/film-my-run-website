@@ -3,10 +3,11 @@ import { queueBreakingPush } from '@/lib/push/breaking-push';
 import { recordSocialSkip, socialCapReached, socialPostForStory, type SocialDeps } from '@/lib/social/post';
 import { CAP_REACHED, RACE_CAP_REACHED } from '@/lib/social/rules';
 import { MUST_COVER, type Edition, type MustCoverEvent } from '../must-cover';
-import { NewsRunError, errorText, runNews } from '../run';
+import { readFile } from 'node:fs/promises';
+import { NewsRunError, errorText, runNews, storyContent } from '../run';
 import { sortItem } from '../sort';
 import { storyDeps } from '../story';
-import type { Candidate, RunLog } from '../types';
+import type { Candidate, RunLog, StoryToPublish } from '../types';
 import { daysAfterEnd, dueEditions } from './due';
 import { researchEdition, researchToCandidates, type Research } from './research';
 import { raceTagsFor, tagRaceStory, type RaceKind } from './tags';
@@ -152,4 +153,67 @@ export async function runRace(opts: {
     }
   }
   return { published, skipped, logs };
+}
+
+/** New content for a rewritten story: the new paragraphs, with every old figure kept (in order) after the first. */
+export function rewriteContent(oldContent: string, paragraphs: string[]): string {
+  const figures = oldContent.match(/<figure[\s\S]*?<\/figure>/g) ?? [];
+  const ps = paragraphs.map((p) => storyContent([p]));
+  return [...ps.slice(0, 1), ...figures, ...ps.slice(1)].join('\n');
+}
+
+export interface RewriteDeps {
+  raceTags: RaceDeps['raceTags'];
+  research: RaceDeps['research'];
+  toCandidates: RaceDeps['toCandidates'];
+  runNews: typeof runNews;
+  readDraft: (path: string) => Promise<Pick<StoryToPublish, 'slug' | 'title' | 'excerpt' | 'paragraphs'>>;
+  oldContent: (storyId: number) => Promise<string>;
+  update: (storyId: number, data: { title: string; excerpt: string; content: string }) => Promise<void>;
+}
+
+const liveRewriteDeps: RewriteDeps = {
+  raceTags: liveDeps.raceTags,
+  research: liveDeps.research,
+  toCandidates: liveDeps.toCandidates,
+  runNews,
+  readDraft: async (path) => JSON.parse(await readFile(path, 'utf8')),
+  oldContent: async (id) => (await prisma.news_stories.findUniqueOrThrow({ where: { id }, select: { content: true } })).content,
+  update: async (id, data) => { await prisma.news_stories.update({ where: { id }, data }); },
+};
+
+/**
+ * Stephen was at the race: his notes rewrite the published roundup in place (same slug, URL, photo
+ * and race tags; no push, no social). The new story is written by a dry runNews, so nothing is
+ * published or posted; only title, excerpt and content of the existing row change, and only when
+ * not a dry run. Any failure stops with an error before the row is touched.
+ */
+export async function rewriteRoundup(opts: {
+  now: Date; dryRun: boolean; event: MustCoverEvent; notes: string; outDir: string; deps?: Partial<RewriteDeps>;
+}): Promise<{ storyId: number; title: string; excerpt: string; content: string; log: RunLog }> {
+  const d: RewriteDeps = { ...liveRewriteDeps, ...opts.deps };
+  const { now, event } = opts;
+  const edition = nearestEdition(event, 'roundup', now);
+  const tag = edition && (await d.raceTags([event.name])).find((t) => t.edition === edition.start && t.kind === 'roundup');
+  if (!edition || !tag) throw new Error('no published roundup to rewrite');
+  const r = await d.research(event, edition, 'roundup');
+  if (!r) throw new Error('research failed');
+  const candidates = await d.toCandidates(r, now);
+  if (!candidates.length) throw new Error('no usable sources');
+  const base = storyDeps(candidates, {
+    note: `${NOTE.roundup}\n\nResearch notes:\n${r.factSheet}\n\nStephen was there. His notes: ${opts.notes}`,
+    headline: `${event.name} ${edition.start.slice(0, 4)} results`,
+    sort: async (c) => { const s = await sortItem(c); return { ...s, verdict: s.verdict && { ...s.verdict, topic: event.topic } }; },
+  });
+  const log = await d.runNews({
+    now, dryRun: true, outDir: opts.outDir, maxStories: 1, fillGaps: false,
+    deps: { ...base, sameEvent: async () => ({ match: null, costUsd: 0 }) },
+  });
+  const slug = log.published[0]?.slug;
+  if (!slug) throw new Error(`rewrite not written: ${log.notPublished[0]?.reason ?? log.skipped[0]?.reason ?? 'nothing published'}`);
+  const draft = await d.readDraft(`${opts.outDir}/${slug}.json`);
+  const content = rewriteContent(await d.oldContent(tag.storyId), draft.paragraphs);
+  const data = { title: draft.title, excerpt: draft.excerpt, content };
+  if (!opts.dryRun) await d.update(tag.storyId, data);
+  return { storyId: tag.storyId, ...data, log };
 }

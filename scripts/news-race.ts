@@ -3,11 +3,15 @@
 // Run:   npm run news:race                          the editions due today (daily, on the server)
 //        npm run news:race -- --event "Winter Downs 100" --kind preview   one edition now, whatever the day
 //        [--dry-run]  writes the draft to news-dry-run/ and nothing to the database
+//        --event X --kind roundup --notes <file>   Stephen was there: his notes rewrite the published roundup in place (no push, no social)
 //        [--no-push]  no app push for what it publishes
 // Needs: DATABASE_URL, OPENROUTER_API_KEY and the R2_* keys, as news:story.
 import { prisma } from '@/lib/db';
 import { errorText, newsRunRow } from '@/lib/news/run';
-import { raceRunLog, runRace } from '@/lib/news/race/run-race';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { MUST_COVER } from '@/lib/news/must-cover';
+import { raceRunLog, rewriteRoundup, runRace } from '@/lib/news/race/run-race';
 import type { RaceKind } from '@/lib/news/race/tags';
 
 const args = process.argv.slice(2);
@@ -18,7 +22,24 @@ const kind = flag('--kind') as RaceKind | undefined;
 if (kind && kind !== 'preview' && kind !== 'roundup') { console.error('--kind is preview or roundup'); process.exit(1); }
 
 
+const notesFile = flag('--notes');
+if (notesFile && (!event || kind !== 'roundup')) { console.error('--notes needs --event and --kind roundup'); process.exit(1); }
+
+async function rewrite(file: string) {
+  const want = event!.toLowerCase();
+  const ev = MUST_COVER.find((e) => e.name.toLowerCase() === want || e.aliases.some((a) => a.toLowerCase() === want));
+  if (!ev) throw new Error(`${event} is not on the must-cover list`);
+  const now = new Date();
+  const outDir = `${dryRun ? 'news-dry-run' : tmpdir()}/rewrite-${now.toISOString().slice(0, 16).replace(/[:T]/g, '-')}`;
+  const r = await rewriteRoundup({ now, dryRun, event: ev, notes: (await readFile(file, 'utf8')).trim(), outDir });
+  console.log(`${dryRun ? 'WOULD REWRITE' : 'REWRITTEN'}: story ${r.storyId}\nTitle: ${r.title}\nExcerpt: ${r.excerpt}\n${r.content.slice(0, 500)}`);
+  console.log(`Cost: OpenRouter (paid) $${r.log.costUsd.toFixed(3)}, Claude API credit $${r.log.claudeCostUsd.toFixed(3)}`);
+  await prisma.$disconnect();
+  process.exit(0);
+}
+
 (async () => {
+  if (notesFile) return rewrite(notesFile);
   const now = new Date();
   const outDir = dryRun ? `news-dry-run/race-${now.toISOString().slice(0, 16).replace(/[:T]/g, '-')}` : undefined;
   const r = await runRace({ now, dryRun, event, kind, outDir, deps: args.includes('--no-push') ? { push: async () => {} } : {} });
