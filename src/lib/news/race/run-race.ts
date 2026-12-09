@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/db';
 import { queueBreakingPush } from '@/lib/push/breaking-push';
-import { socialCapReached, socialPostForStory } from '@/lib/social/post';
+import { recordSocialSkip, socialCapReached, socialPostForStory, type SocialDeps } from '@/lib/social/post';
+import { CAP_REACHED, RACE_CAP_REACHED } from '@/lib/social/rules';
 import { MUST_COVER, type Edition, type MustCoverEvent } from '../must-cover';
-import { runNews } from '../run';
+import { NewsRunError, errorText, runNews } from '../run';
 import { sortItem } from '../sort';
 import { storyDeps } from '../story';
 import type { Candidate, RunLog } from '../types';
@@ -29,6 +30,8 @@ export interface RaceDeps {
   tag: (slug: string, event: string, edition: string, kind: RaceKind) => Promise<boolean>;
   push: (story: { slug: string; title: string }) => Promise<void>;
   raceTags: (events: string[]) => Promise<Tag[]>;
+  /** Overrides for the social step's deps (tests); live by default. */
+  social: Partial<SocialDeps>;
 }
 
 const liveDeps: RaceDeps = {
@@ -42,6 +45,7 @@ const liveDeps: RaceDeps = {
   },
   push: (story) => queueBreakingPush(story),
   raceTags: (events) => raceTagsFor(events),
+  social: {},
 };
 
 /** Cost guard: published stories per run (the rest wait a day), and research calls (the slow, costly part). */
@@ -53,13 +57,20 @@ const NOTE: Record<RaceKind, string> = {
   roundup: 'A roundup from the official results.',
 };
 
-/** The edition `--event` means: the next start for a preview, the most recent finish for a roundup. */
+/** The edition `--event` means: the next start after today for a preview, the most recent finish for a roundup. */
 function nearestEdition(e: MustCoverEvent, kind: RaceKind, now: Date): Edition | undefined {
   const after = e.editions.map((ed) => ({ ed, n: daysAfterEnd(now, ed) }));
   if (kind === 'roundup') return after.filter((x) => x.n >= 0).sort((a, b) => a.n - b.n)[0]?.ed;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now);
-  return e.editions.filter((ed) => ed.start >= today).sort((a, b) => a.start.localeCompare(b.start))[0];
+  return e.editions.filter((ed) => ed.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
+
+/** One RunLog for the run's news_runs row: every edition's spend, failed editions' included. */
+export const raceRunLog = (logs: RunLog[]): RunLog | undefined => logs.length ? {
+  ...logs[0],
+  published: logs.flatMap((l) => l.published), notPublished: logs.flatMap((l) => l.notPublished), skipped: logs.flatMap((l) => l.skipped),
+  costUsd: logs.reduce((a, l) => a + l.costUsd, 0), claudeCostUsd: logs.reduce((a, l) => a + l.claudeCostUsd, 0),
+} : undefined;
 
 export async function runRace(opts: {
   now: Date; dryRun: boolean; event?: string; kind?: RaceKind; outDir?: string; deps?: Partial<RaceDeps>;
@@ -92,45 +103,53 @@ export async function runRace(opts: {
     if (published.length >= MAX_STORIES) { skip(`run cap (${MAX_STORIES} stories)`); continue; }
     if (researched >= MAX_RESEARCH) { skip(`research cap (${MAX_RESEARCH} calls)`); continue; }
     researched++;
-    const r = await d.research(event, edition, kind);
-    if (!r) { skip('research failed'); continue; }
-    if (kind === 'preview') {
-      // An estimated date the race site doesn't confirm is not previewed (spec).
-      if (r.confirmedStart ? r.confirmedStart !== edition.start : edition.status !== 'confirmed') {
-        skip(`date not confirmed (${r.confirmedStart ?? 'unknown'})`);
-        continue;
-      }
-    } else if (!r.resultsOfficial) { skip('no official results yet'); continue; }
-    const candidates = await d.toCandidates(r, now);
-    if (!candidates.length) { skip('no usable sources'); continue; }
+    // One edition failing never ends the run: the rest still go, and what it spent is still counted.
+    try {
+      const r = await d.research(event, edition, kind);
+      if (!r) { skip('research failed'); continue; }
+      if (kind === 'preview') {
+        // An estimated date the race site doesn't confirm is not previewed (spec).
+        if (r.confirmedStart ? r.confirmedStart !== edition.start : edition.status !== 'confirmed') {
+          skip(`date not confirmed (${r.confirmedStart ?? 'unknown'})`);
+          continue;
+        }
+      } else if (!r.resultsOfficial) { skip('no official results yet'); continue; }
+      const candidates = await d.toCandidates(r, now);
+      if (!candidates.length) { skip('no usable sources'); continue; }
 
-    const year = edition.start.slice(0, 4);
-    const base = storyDeps(candidates, {
-      note: `${NOTE[kind]}\n\nResearch notes:\n${r.factSheet}`,
-      headline: `${event.name} ${year} ${kind === 'preview' ? 'preview' : 'results'}`,
-      // The sort still judges UK and importance; the topic is the race's.
-      sort: async (c) => { const s = await sortItem(c); return { ...s, verdict: s.verdict && { ...s.verdict, topic: event.topic } }; },
-    });
-    const outDir = opts.outDir && `${opts.outDir}/${event.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${kind}`;
-    const log = await d.runNews({
-      now, dryRun, outDir, maxStories: 1, fillGaps: false,
-      deps: {
-        ...base,
-        // A preview and a roundup of one race are the same event by design; the tags stop repeats.
-        sameEvent: async () => ({ match: null, costUsd: 0 }),
-        social: (id) => socialPostForStory(id, {}, { lane: 'race' }),
-        socialCapReached: () => socialCapReached({}, 'race'),
-      },
-    });
-    logs.push(log);
-    for (const p of log.published) {
-      published.push({ slug: p.slug, event: event.name, kind });
-      if (dryRun) continue;
-      // False when the daily run's own roundup tag got there first (run.ts): already covered either way.
-      await d.tag(p.slug, event.name, edition.start, kind).catch((e) => console.warn(`race tag failed for ${p.slug}: ${(e as Error).message}`));
-      await d.push({ slug: p.slug, title: p.title });
+      const year = edition.start.slice(0, 4);
+      const base = storyDeps(candidates, {
+        note: `${NOTE[kind]}\n\nResearch notes:\n${r.factSheet}`,
+        headline: `${event.name} ${year} ${kind === 'preview' ? 'preview' : 'results'}`,
+        // The sort still judges UK and importance; the topic is the race's.
+        sort: async (c) => { const s = await sortItem(c); return { ...s, verdict: s.verdict && { ...s.verdict, topic: event.topic } }; },
+      });
+      const outDir = opts.outDir && `${opts.outDir}/${event.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${kind}`;
+      const log = await d.runNews({
+        now, dryRun, outDir, maxStories: 1, fillGaps: false,
+        deps: {
+          ...base,
+          // A preview and a roundup of one race are the same event by design; the tags stop repeats.
+          sameEvent: async () => ({ match: null, costUsd: 0 }),
+          social: (id) => socialPostForStory(id, d.social, { lane: 'race' }),
+          socialCapReached: () => socialCapReached(d.social, 'race'),
+          // planSocialRun names the news lane's cap; in this lane it is the race cap.
+          socialSkip: (story, reason) => recordSocialSkip(story, reason === CAP_REACHED ? RACE_CAP_REACHED : reason, d.social),
+        },
+      });
+      logs.push(log);
+      for (const p of log.published) {
+        published.push({ slug: p.slug, event: event.name, kind });
+        if (dryRun) continue;
+        // False when the daily run's own roundup tag got there first (run.ts): already covered either way.
+        await d.tag(p.slug, event.name, edition.start, kind).catch((e) => console.warn(`race tag failed for ${p.slug}: ${errorText(e)}`));
+        await d.push({ slug: p.slug, title: p.title }).catch((e) => console.warn(`race push failed for ${p.slug}: ${errorText(e)}`));
+      }
+      if (!log.published.length) skip(log.notPublished[0]?.reason ?? log.skipped[0]?.reason ?? 'not published');
+    } catch (e) {
+      if (e instanceof NewsRunError) logs.push(e.log);
+      skip(`error: ${errorText(e)}`);
     }
-    if (!log.published.length) skip(log.notPublished[0]?.reason ?? log.skipped[0]?.reason ?? 'not published');
   }
   return { published, skipped, logs };
 }

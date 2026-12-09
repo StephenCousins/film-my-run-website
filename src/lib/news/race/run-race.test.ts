@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runRace, type RaceDeps } from './run-race';
-import { runNews } from '../run';
+import { raceRunLog, runRace, type RaceDeps } from './run-race';
+import { NewsRunError, runNews } from '../run';
 import { MUST_COVER, type Edition, type MustCoverEvent } from '../must-cover';
 import type { Research } from './research';
 import type { RaceKind } from './tags';
@@ -121,6 +121,13 @@ describe('runRace', () => {
       const { bundles } = await calls.runNews[0].deps!.group!([{ c: cand, v: { type: 'news', confidence: 1, isRunning: true, topic: 'trail_ultra', isUk: false, importance: 7 } }], []);
       expect(bundles[0].headline).toBe('Winter Downs 100 2026 preview');
     });
+    it('a preview never picks an edition that starts today', async () => {
+      const { deps, calls } = setup({ due: () => [] });
+      let picked = '';
+      deps.research = async (_e, e2) => { picked = e2.start; calls.research++; return research({ confirmedStart: e2.start }); };
+      await runRace({ now: new Date('2026-12-11T09:00:00Z'), dryRun: true, event: 'Winter Downs 100', kind: 'preview', deps });
+      expect(picked).toBe('2027-12-10');
+    });
     it('skips an edition already covered', async () => {
       const { deps, calls } = setup({ raceTags: async () => [{ event: 'Winter Downs 100', edition: '2026-12-11', kind: 'preview', storyId: 9 }] });
       const r = await runRace({ now, dryRun: false, event: 'Winter Downs 100', kind: 'preview', deps });
@@ -132,6 +139,39 @@ describe('runRace', () => {
       await expect(runRace({ now, dryRun: true, event: 'Winter Downs 100', deps })).rejects.toThrow(/--kind/);
       await expect(runRace({ now, dryRun: true, event: 'Nope 50', kind: 'preview', deps })).rejects.toThrow(/Nope 50/);
     });
+  });
+
+  it('one edition failing never ends the run, and what it spent is still counted', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const two = ['A', 'B'].map((n) => ({ event: ev(n, [ed('2026-12-11', '2026-12-12')]), edition: ed('2026-12-11', '2026-12-12'), kind: 'preview' as RaceKind }));
+    let i = 0;
+    const { deps } = setup({
+      due: () => two,
+      runNews: async () => {
+        if (i++ === 0) throw new NewsRunError(new Error('db down'), { ...emptyLog(), costUsd: 0.5, claudeCostUsd: 0.1 });
+        return { ...emptyLog(), costUsd: 0.25, published: [{ slug: 'b', title: 'B' }] };
+      },
+    });
+    const r = await runRace({ now, dryRun: false, deps });
+    expect(r.skipped).toEqual([{ event: 'A', kind: 'preview', reason: 'error: db down' }]);
+    expect(r.published).toEqual([{ slug: 'b', event: 'B', kind: 'preview' }]);
+    const row = raceRunLog(r.logs)!;
+    expect(row.costUsd).toBeCloseTo(0.75);
+    expect(row.claudeCostUsd).toBeCloseTo(0.1);
+    // Any other error (research, candidates) is a skip too.
+    const c = setup({ due: () => two, toCandidates: async () => { throw new Error('fetch blew up'); } });
+    expect((await runRace({ now, dryRun: false, deps: c.deps })).skipped.map((s) => s.reason)).toEqual(['error: fetch blew up', 'error: fetch blew up']);
+    vi.restoreAllMocks();
+  });
+
+  it('a push that fails still leaves the story published and tagged', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { deps, calls } = setup({ push: async () => { throw new Error('apns down'); } });
+    const r = await runRace({ now, dryRun: false, deps });
+    expect(r.published).toEqual([{ slug: 'story-1', event: 'Winter Downs 100', kind: 'preview' }]);
+    expect(r.skipped).toEqual([]);
+    expect(calls.tag).toHaveLength(1);
+    vi.restoreAllMocks();
   });
 
   it('through the real runNews: one push, at most one social attempt, per published story', async () => {
@@ -164,6 +204,51 @@ describe('runRace', () => {
     expect(social).toEqual([77]);
     expect(calls.push).toHaveLength(1);
     expect(calls.tag).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+
+  it('two stories on one day: only the nearest posts to social, the other is skipped at the race cap', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const two = ['Near', 'Far'].map((n) => ({ event: ev(n, [ed('2026-12-11', '2026-12-12')]), edition: ed('2026-12-11', '2026-12-12'), kind: 'preview' as RaceKind }));
+    let nextId = 100;
+    let posted = 0; // race posts that went out today: postedSince sees the run's own earlier post
+    const outcome: Record<number, { status?: string; reason?: string | null }> = {};
+    const row = (id: number) => ({ id, slug: `s${id}`, title: 'T', excerpt: 'E', content: '<p>x</p>', status: 'published', image_url: 'https://r2.test/x.webp',
+      photo_credit: 'Photo: Centurion', image_source_width: 2000, topic: 'trail_ultra', importance: 7, published_at: now, race_kind: 'preview' });
+    const social = {
+      now: () => now, loadStory: async (id: number) => row(id), verdictTypes: async () => [], claim: async (id: number) => id,
+      update: async (id: number, data: { status?: string; reason?: string | null }) => { outcome[id] = { ...outcome[id], ...data }; },
+      postedSince: async () => posted, switchOn: async () => true, credentials: () => ({}) as never,
+      verifyLock: async () => ({ ok: true as const, pageName: 'Film My Run' }), disablePosting: async () => {},
+      copy: async () => ({ headline: 'H', highlight: [], captionFacebook: 'c', captionInstagram: 'c', hashtags: [], costUsd: 0 }),
+      fetchPhoto: async () => Buffer.from(''), render: async () => Buffer.from(''), upload: async () => 'https://r2.test/card.jpg',
+      facebook: async () => { posted++; return { ok: true, id: 'f', url: 'https://fb.test/f' }; },
+      instagram: async () => ({ ok: true, id: 'i', url: 'https://ig.test/i' }),
+    };
+    const inner = {
+      sort: async () => ({ verdict: { type: 'news' as const, confidence: 1, isRunning: true, topic: 'trail_ultra' as const, isUk: false, importance: 7 }, costUsd: 0 }),
+      write: async (b: Bundle) => ({ draft: { title: b.headline, excerpt: 'An excerpt.', paragraphs: ['One.', 'Two.', 'Three.'] }, refusal: null, costUsd: 0 }),
+      check: async () => ({ ok: true, unsupported: [], costUsd: 0 }),
+      edit: async (d: unknown) => ({ draft: d, costUsd: 0 }),
+      image: async () => ({ url: 'https://r2.test/x.webp', credit: 'Photo: Centurion', sourceWidth: 2000 }),
+      publish: async () => ++nextId,
+      tagRace: async () => true,
+      socialStories: async (ids: number[]) => ids.map(row),
+      monthSpentUsd: async () => 0, claudeMonthSpentUsd: async () => 0, recentHeadlines: async () => [], recentStories: async () => [],
+      takenSlugs: async () => new Set<string>(), recentSlugs: async () => new Set<string>(), markSeen: async () => {},
+      more: async () => ({ items: [], costUsd: 0 }), runnerFiles: async () => [], autoProfiles: async () => ({ log: [], costUsd: 0 }),
+    };
+    const { deps } = setup({
+      due: () => two,
+      toCandidates: async () => [cand, { ...cand, url: 'https://race.test/info' }],
+      runNews: (o) => runNews({ ...o, deps: { ...o.deps, ...inner } as never }),
+      social: social as never,
+    });
+    const r = await runRace({ now, dryRun: false, deps });
+    expect(r.published.map((p) => p.event)).toEqual(['Near', 'Far']);
+    expect(posted).toBe(1);
+    expect(outcome[101].status).toBe('posted');
+    expect(outcome[102]).toEqual({ status: 'skipped', reason: 'race cap reached', cost_usd: 0, claude_cost_usd: 0 });
     vi.restoreAllMocks();
   });
 });
