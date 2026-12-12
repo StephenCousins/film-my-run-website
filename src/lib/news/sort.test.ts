@@ -14,16 +14,17 @@ const v = (over: Partial<Verdict>): Verdict => ({ type: 'news', confidence: 0.95
 const c: Candidate = { articleId: 1, url: 'https://x.test/a', source: 'iRunFar', title: 'T', pubDate: new Date(), summary: 's', text: 'full', imageUrl: null, photoCredit: null };
 
 describe('sorting', () => {
-  it('passes only running news at 0.90 or more', () => {
+  it('passes only running news at 0.80 or more', () => {
     expect(passesSort(v({}))).toBe(true);
-    expect(passesSort(v({ confidence: 0.89 }))).toBe(false);
+    expect(passesSort(v({ confidence: 0.79 }))).toBe(false);
+    expect(passesSort(v({ confidence: 0.8 }))).toBe(true);
     expect(passesSort(v({ type: 'review' }))).toBe(false);
     expect(passesSort(v({ isRunning: false }))).toBe(false);
     expect(passesSort(null)).toBe(false);
   });
-  it('marks news at 0.50-0.90 as borderline for the log', () => {
+  it('marks news at 0.50-0.80 as borderline for the log', () => {
     expect(isBorderline(v({ confidence: 0.7 }))).toBe(true);
-    expect(isBorderline(v({ confidence: 0.95 }))).toBe(false);
+    expect(isBorderline(v({ confidence: 0.8 }))).toBe(false);
     expect(isBorderline(v({ type: 'opinion', confidence: 0.7 }))).toBe(false);
   });
   it('a reply that is not a verdict gives null, not a throw', async () => {

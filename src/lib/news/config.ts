@@ -1,7 +1,12 @@
 export const NEWS_CONFIG = {
   windowDays: 14,
   maxStoriesPerRun: 4,
-  newsThreshold: 0.9,
+  /**
+   * 0.8 since 12 Dec 2026. 0.9 was set for Gemini, which scored real news 0.9+. Sonnet 5.5 (the sorter
+   * since 19 Nov) gives rounder, lower scores (mostly 0.6/0.8/0.85), so 0.9 passed 6% of items against 18%
+   * before; the importance floor and the 4-a-day cap still apply after this.
+   */
+  newsThreshold: 0.8,
   borderlineFrom: 0.5,
   /**
    * Raised from £10 on 19 Nov 2026 (Stephen). OpenRouter (paid) spend only, news_runs.cost_usd:
