@@ -43,3 +43,12 @@ describe('dueEditions', () => {
     expect(dueEditions(new Date('2027-07-01T22:30:00Z'), [], e)).toHaveLength(0);
   });
 });
+
+describe('covered editions', () => {
+  it('skips a kind another race\'s story already covers', () => {
+    const ev = { name: 'X 100', aliases: [], topic: 'trail_ultra', editions: [{ start: '2026-12-11', end: '2026-12-13', status: 'confirmed', covered: { roundup: 'story 186' } }] } as never;
+    expect(dueEditions(new Date('2026-12-14T08:00:00Z'), [], [ev])).toEqual([]);
+    const open = { ...(ev as object), editions: [{ start: '2026-12-11', end: '2026-12-13', status: 'confirmed' }] } as never;
+    expect(dueEditions(new Date('2026-12-14T08:00:00Z'), [], [open]).map((d) => d.kind)).toEqual(['roundup']);
+  });
+});

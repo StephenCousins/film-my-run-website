@@ -54,4 +54,4 @@ Race stories have their own one-a-day post allowance, separate from news. Over i
 
 ## Launch state (9 Dec 2026)
 
-The cron is commented out in `news-race.yml`. Do not enable it until the final-review fixes (9 Dec 2026) are deployed and Stephen has approved the first dry-run draft. Story 183 is tagged as the Winter Downs 200 preview. The first live run is the next cron morning; check its result.
+The cron is on since 13 Dec 2026 (Stephen). Story 183 is the Winter Downs 200 preview, story 186 its roundup. 186 also covers the Winter Downs 100, and a story carries one race's tag, so that edition says `"covered": { "roundup": ... }` in must-cover.json; do the same whenever one story covers two races. A roundup waits until the day after an edition's `end`, which is the race's cut-off, so a roundup run on the last day finds "no edition to cover".

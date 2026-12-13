@@ -386,7 +386,8 @@
       {
         "start": "2026-12-11",
         "end": "2026-12-13",
-        "status": "confirmed"
+        "status": "confirmed",
+        "covered": { "roundup": "story 186 (shared with the Winter Downs 200 roundup)" }
       },
       {
         "start": "2027-12-10",

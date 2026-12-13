@@ -7,7 +7,9 @@ import type { Bundle, Topic, Verdict } from './types';
  * Around an edition, a story about it goes first, skips the daily cap and never goes stale;
  * a few days after it finishes with nothing published, the run goes looking for it.
  */
-export interface Edition { start: string; end: string; status: 'confirmed' | 'estimated' | 'window' }
+export interface Edition { start: string; end: string; status: 'confirmed' | 'estimated' | 'window';
+  /** Kinds already covered by a story that can't carry this race's tag (one story, two races): "roundup by story 186". */
+  covered?: { preview?: string; roundup?: string } }
 export interface MustCoverEvent { name: string; aliases: string[]; topic: Topic; editions: Edition[];
   /** Research notes, for us. */ notes?: string;
   /** What every story on it must include, for the writer ("the women's race"). */ include?: string;

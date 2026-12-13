@@ -1,9 +1,8 @@
 name: News race coverage
 on:
-  # Cron OFF until Stephen approves the first dry-run draft (docs/news-race.md). Then uncomment.
-  # A scheduled run is never a dry run.
-  # schedule:
-  #   - cron: '47 6 * * *'   # 07:47 UK summer time, 06:47 winter
+  # On since 13 Dec 2026 (Stephen). A scheduled run is never a dry run.
+  schedule:
+    - cron: '47 6 * * *'   # 07:47 UK summer time, 06:47 winter
   workflow_dispatch:
     inputs:
       event: { description: 'Event name (blank = whatever is due today)', type: string, default: '' }

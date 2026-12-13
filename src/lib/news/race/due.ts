@@ -29,7 +29,8 @@ export function dueEditions(
       const until = dayNum(edition.start) - today;
       const since = today - dayNum(edition.end);
       const isWindow = edition.status === 'window';
-      const id = (k: RaceKind) => `${event.name}|${edition.start}|${k}`;
+      const id = (k: RaceKind) => (edition.covered?.[k] ? 'covered' : `${event.name}|${edition.start}|${k}`);
+      done.add('covered');
       if (!isWindow && until > 0 && until <= PREVIEW_DAYS_BEFORE && !done.has(id('preview'))
           && dayNum(edition.start) - PREVIEW_DAYS_BEFORE >= dayNum(LAUNCH_DATE))
         out.push({ event, edition, kind: 'preview', key: until });
