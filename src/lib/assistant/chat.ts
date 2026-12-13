@@ -48,10 +48,11 @@ function loadPack(): { prompt: string; index: Index } {
 /** The search results for the visitor's latest question, with the one before it for follow-ups ("and in 2019?"). */
 export function searchFor(index: Index, messages: ChatMessage[]): Passage[] {
   const asked = messages.filter((m) => m.role === 'user').map((m) => m.content);
-  const hits = search(index, asked[asked.length - 1], 6);
-  const earlier = asked.length > 1 ? search(index, `${asked[asked.length - 2]} ${asked[asked.length - 1]}`, 4) : [];
+  // 16 passages (was 8, 13 Dec 2026): answers missed details that sat in the 9th to 16th best; ~2p a cold question more.
+  const hits = search(index, asked[asked.length - 1], 12, 3);
+  const earlier = asked.length > 1 ? search(index, `${asked[asked.length - 2]} ${asked[asked.length - 1]}`, 6, 3) : [];
   const seen = new Set(hits.map((p) => p.url + p.text.slice(0, 50)));
-  return [...hits, ...earlier.filter((p) => !seen.has(p.url + p.text.slice(0, 50)))].slice(0, 8);
+  return [...hits, ...earlier.filter((p) => !seen.has(p.url + p.text.slice(0, 50)))].slice(0, 16);
 }
 
 /** The latest question with its search results in front. Only this turn carries them, so the cached prompt stays put. */

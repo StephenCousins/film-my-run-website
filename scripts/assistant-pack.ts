@@ -2,8 +2,9 @@
 // live site (every URL in the sitemap). Read the output: it is exactly what the assistant knows.
 //
 // Run:   npm run assistant:pack            then commit content/assistant/pack.md and push
-// Needs: YOUTUBE_API_KEY in .env (for the most-watched list; costs ~101 of the 10,000 daily quota units)
-import { readFile, writeFile } from 'node:fs/promises';
+// Needs: YOUTUBE_API_KEY in .env for fresh view counts (~101 of the 10,000 daily quota units); without it the last
+//        pack's YouTube section is kept. Rebuilt every Monday by .github/workflows/assistant-pack.yml.
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { pageSummary } from '@/lib/assistant/html';
 
 const SITE = 'https://filmmyrun.com';
@@ -32,7 +33,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
 
 // [path, heading, characters to keep, from the page's description or its main text]
 // Films are in the assistant's always-sent core (src/lib/assistant/search.ts), so they stay short. Blog, news and
-// runners are only searched, and a question carries at most 8 passages, so their full text costs next to nothing.
+// runners are only searched, and a question carries at most 16 passages, so their full text costs next to nothing.
 const SECTIONS: [RegExp, string, number, 'description' | 'text'][] = [
   [/^\/blog\//, "Stephen's blog (race reports and stories)", 6000, 'text'],
   [/^\/films\//, "Stephen's films", 300, 'description'],
@@ -73,6 +74,32 @@ async function mostWatched(): Promise<string> {
   ].join('\n');
 }
 
+/**
+ * Stephen's film transcripts (transcripts/*.txt), so the assistant can tell what happened in a film, not just its
+ * title. Searched only, never sent whole. Files named by race carry a header; the rest are bare video ids, titled
+ * from YouTube's oEmbed (no key needed).
+ */
+async function filmTranscripts(): Promise<string> {
+  const files = (await readdir('transcripts')).filter((f) => f.endsWith('.txt')).sort();
+  const items = await mapLimit(files, 6, async (f) => {
+    const raw = await readFile(`transcripts/${f}`, 'utf8');
+    const head = (k: string) => raw.match(new RegExp(`^${k}: (.+)$`, 'm'))?.[1].trim();
+    const id = head('Video ID') ?? head('Video')?.match(/(?:youtu\.be\/|v=)([\w-]{11})/)?.[1];
+    if (!id) return null;
+    let title = head('Race') ? `${head('Race')} (${head('Date') ?? 'date unknown'})` : '';
+    if (!title) {
+      try { title = JSON.parse(await fetchText(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`)).title; }
+      catch { return null; } // private or deleted video: nothing to link to
+    }
+    const body = raw.split(/^={10,}$/m).slice(-2).join(' ') // the text after the last header rule
+      .replace(/\[\d{1,2}:\d\d(?::\d\d)?\]\s*/g, '').replace(/\[(Music|Applause|Laughter)\]\s*/gi, '').replace(/\s+/g, ' ').trim();
+    return body.length > 200 ? `- [${title}](https://www.youtube.com/watch?v=${id}): ${body}` : null;
+  });
+  const lines = items.filter(Boolean);
+  console.log(`${lines.length} of ${files.length} transcripts`);
+  return `# Transcripts of Stephen's films (what is said in them; for the story of a race, not for times or results)\n${lines.join('\n')}`;
+}
+
 /** Every race on the race dashboard (/races renders in the browser, so the page scrape sees none of it). */
 async function raceResults(): Promise<string> {
   type Race = { date: string | null; event: string; type: string | null; distanceKm: number | null; timeHms: string | null; pos: string | null; terrain: string | null; video: string | null };
@@ -92,7 +119,11 @@ async function raceResults(): Promise<string> {
 }
 
 (async () => {
-  const youtube = await mostWatched();
+  // No YouTube key (the weekly GitHub job has none): keep the last pack's YouTube section.
+  const youtube = process.env.YOUTUBE_API_KEY
+    ? await mostWatched()
+    : ((await readFile('content/assistant/pack.md', 'utf8')).match(/^# Film My Run YouTube channel[\s\S]*?(?=\n\n# )/m)?.[0] ?? '');
+  const transcripts = await filmTranscripts();
   const results = await raceResults();
   const sitemap = await fetchText(`${SITE}/sitemap.xml`);
   const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname.replace(/\/$/, ''));
@@ -132,6 +163,7 @@ async function raceResults(): Promise<string> {
     '# Pages on filmmyrun.com',
     ...full,
     ...[...lists].map(([h, lines]) => `# ${h}\n${lines.join('\n')}`),
+    transcripts,
   ].join('\n\n');
 
   await writeFile('content/assistant/pack.md', pack + '\n');

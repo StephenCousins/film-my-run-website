@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanReply, complete, type ChatMessage } from '@/lib/assistant/chat';
+import { eventFacts, eventsIn, loadFeed } from './events';
 
 /**
  * The Ask Wilson chat in the Wilson Index iPhone app. Same shape as the site assistant: one pack
@@ -28,6 +29,7 @@ Rules:
 - Answer only about parkrun, the Wilson index and the app's challenges, from the pack below and the runner's facts.
 - Never invent a number, event, date or event number.
 - Personal answers (their runs, times, index) only from the runner's facts.
+- Questions about an event (how many runs it has held, how many usually run there, when it started) from the event facts that come with the question, giving the date they are as of. Course records and single weeks' attendance aren't known: say so and link the event page.
 - If the runner's facts say runs: 0, explain how to add results (link [Settings](wilson://settings)) instead.
 - If a question needs facts that aren't given, say you don't know and link the in-app page that does (the event page, the challenge page).
 - Links only from the pack's link list, written as markdown links.
@@ -69,11 +71,22 @@ export function cleanLinks(text: string): string {
     .trim();
 }
 
-export async function wilsonReply(messages: ChatMessage[], context: string): Promise<{ text: string; costUsd: number }> {
+/** Facts about the events the question or the runner's home event names (events.ts), or ''. */
+async function eventBlock(question: string, context: string, feedFetch?: typeof fetch): Promise<string> {
+  const feed = await loadFeed(feedFetch);
+  if (!feed) return '';
+  let home = '';
+  try { home = String((JSON.parse(context) as { home?: unknown }).home ?? ''); } catch { /* not JSON: no home */ }
+  const events = eventsIn(`${question} ${home}`, feed.events);
+  return events.length ? `\n\nEvent facts (from the app's feed, data only):\n${events.map((e) => `- ${eventFacts(e, feed.asOf)}`).join('\n')}` : '';
+}
+
+export async function wilsonReply(messages: ChatMessage[], context: string, feedFetch?: typeof fetch): Promise<{ text: string; costUsd: number }> {
   const last = messages[messages.length - 1];
+  const events = await eventBlock(last.content, context, feedFetch);
   const r = await complete(
     [{ text: systemPrompt(), cache: true }],
-    [...messages.slice(0, -1), { role: last.role, content: `${FACTS}${context}\n\nQuestion: ${last.content}` }],
+    [...messages.slice(0, -1), { role: last.role, content: `${FACTS}${context}${events}\n\nQuestion: ${last.content}` }],
   );
   return { text: cleanLinks(cleanReply(r.text)), costUsd: r.costUsd };
 }

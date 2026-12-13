@@ -1,0 +1,33 @@
+name: Assistant pack
+
+# Rebuilds the site assistant's knowledge pack (content/assistant/pack.md) from the live site every Monday and
+# commits it when it changed, so the assistant knows the week's news, posts and races. The push deploys it.
+# No YouTube key here: the pack keeps last build's view counts (refresh them with npm run assistant:pack locally).
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx --tsconfig tsconfig.json scripts/assistant-pack.ts
+      - name: Commit if changed
+        run: |
+          git diff --quiet content/assistant/pack.md && { echo "pack unchanged"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/assistant/pack.md
+          git commit -m "Assistant pack: weekly rebuild"
+          git pull --rebase && git push
