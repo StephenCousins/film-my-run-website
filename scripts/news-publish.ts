@@ -12,6 +12,8 @@ import { socialPostForStory } from '@/lib/social/post';
   if (!Number.isInteger(id)) throw new Error('Usage: npm run news:publish <story id>');
   const s = await prisma.news_stories.findUniqueOrThrow({ where: { id } });
   if (s.status !== 'held') throw new Error(`Story ${id} is ${s.status}, not held`);
+  if (!(s.image_url && s.photo_credit) && s.held_reason?.startsWith('photo removed'))
+    throw new Error(`Story ${id} lost its photo to an owner's request: add another with news:race-photos first`);
   const urls = ((s.sources ?? []) as { url: string }[]).map((x) => x.url);
   const img = s.image_url && s.photo_credit
     ? { url: s.image_url, credit: s.photo_credit, sourceWidth: s.image_source_width }

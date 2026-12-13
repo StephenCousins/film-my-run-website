@@ -38,6 +38,8 @@ After adding a dependency, run `npm install` so `package-lock.json` is in sync b
   credited (`Photo: <owner>`); `storyImage()` returns null rather than the branded card, the daily run then searches
   once more for coverage with a photo and otherwise logs `no photo`. `news:publish` refuses without one; add a photo
   by hand with `news:race-photos -- <id> <dir> --credit "<owner>"`.
+  An owner asks for their photo back: `news:unimage <id>` swaps in another source's photo (or one from a fresh
+  search), drops their body figures and deletes their images from R2; with no replacement it takes the story down.
 - **Images always use the full R2 public URL** (`https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/...`), never a
   relative path or an old WordPress URL. `images.filmmyrun.co.uk` was never set up and does not resolve. Patterns
   and upload script: `docs/images-r2.md`.

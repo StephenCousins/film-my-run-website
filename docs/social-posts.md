@@ -29,7 +29,7 @@ reason. That is what `/admin/social` shows.
 - **No real photo, no post** (Stephen). Skipped, with the reason, when:
   - the story has no image (`no photo`);
   - its image is the branded fallback card (`branded fallback`). Since 13 Dec 2026 no new story gets one:
-    no photo, no story (see CLAUDE.md); only older stories and `news:unimage` carry it;
+    no photo, no story (see CLAUDE.md); only older stories carry it;
   - the source photo was under 900px wide (`photo too small`; 1080 until 27 Nov 2026, lowered by Stephen as too many news photos missed it). The site stores every news photo at 1200x675,
     upscaling small ones, so the stored copy says nothing; the original width is recorded when the photo is picked
     (`news_stories.image_source_width`, from 26 Nov 2026). Older stories have no width and are skipped.
