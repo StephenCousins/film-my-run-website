@@ -392,7 +392,10 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
         if (more.items.length) img = await findImage();
       }
       if (img === null) {
-        log.notPublished.push({ headline: b.headline, reason: 'no photo' });
+        // Held, not dropped: the web search can't see fresh Instagram posts, but Stephen can. A photo
+        // added by hand (news:race-photos, credited) and news:publish puts it out.
+        const heldId = dryRun ? null : await d.hold(story, 'no photo');
+        log.notPublished.push({ headline: b.headline, reason: heldId ? `no photo (held as story ${heldId}: add one with news:race-photos, then news:publish)` : 'no photo' });
         await save(`${slug}.not-published.json`, { reason: 'no photo', story });
         continue;
       }

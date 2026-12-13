@@ -292,10 +292,11 @@ describe('a news run', () => {
   });
   it('no photo, no story: one more search for coverage with a photo, then not published', async () => {
     let searches = 0;
-    const { d, published } = deps({ gather: async () => [cand(5)], image: async () => null, more: async () => { searches++; return { items: [{ ...cand(0), url: 'https://x.test/p' }], costUsd: 0 }; } });
+    const { d, published, held } = deps({ gather: async () => [cand(5)], image: async () => null, more: async () => { searches++; return { items: [{ ...cand(0), url: 'https://x.test/p' }], costUsd: 0 }; } });
     const log = await runNews({ now: new Date(), dryRun: false, deps: d as never });
     expect(published).toHaveLength(0);
-    expect(log.notPublished).toEqual([{ headline: 'E5', reason: 'no photo' }]);
+    expect(held).toHaveLength(1); // held, so a photo found by hand can put it out
+    expect(log.notPublished[0].reason).toMatch(/^no photo \(held as story 42/);
     expect(searches).toBeGreaterThan(0);
   });
   it('a photo found by the extra search is published with its credit', async () => {
