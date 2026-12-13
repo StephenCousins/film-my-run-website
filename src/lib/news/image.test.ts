@@ -102,29 +102,30 @@ describe('storyImage', () => {
       'slug',
       { fetch: fetchFn, upload }
     );
-    expect(result.credit).toBe('Photo: Bob / Trail Running Mag');
+    expect(result!.credit).toBe('Photo: Bob / Trail Running Mag');
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  it('falls back to a branded card, credit null, when every source photo fails', async () => {
+  it('returns null, uploading nothing, when every source photo fails (no photo, no story)', async () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ ok: false }));
     const upload = vi.fn().mockResolvedValue('https://r2.example/news/card.webp');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result).toEqual({ url: 'https://r2.example/news/card.webp', credit: null, sourceWidth: null });
+    expect(result).toBeNull();
+    expect(upload).not.toHaveBeenCalled();
   });
 
   it('records the original source width, not the stored 1200px copy (the social step needs it)', async () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ body: await fakeImage(900, 600) }));
     const upload = vi.fn().mockResolvedValue('https://r2.example/news/slug.webp');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result.sourceWidth).toBe(900);
+    expect(result!.sourceWidth).toBe(900);
   });
 
   it('rejects a non-image content-type', async () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ contentType: 'text/html' }));
     const upload = vi.fn().mockResolvedValue('card-url');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result.credit).toBeNull();
+    expect(result).toBeNull();
   });
 
   it('rejects image/gif and image/svg+xml', async () => {
@@ -138,7 +139,7 @@ describe('storyImage', () => {
       'slug',
       { fetch: fetchFn, upload }
     );
-    expect(result.credit).toBeNull();
+    expect(result).toBeNull();
   });
 
   it('rejects a source image narrower than the minimum width', async () => {
@@ -146,7 +147,7 @@ describe('storyImage', () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ body: buf }));
     const upload = vi.fn().mockResolvedValue('card-url');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result.credit).toBeNull();
+    expect(result).toBeNull();
   });
 
   it('tells a text title card from a photo, flat ones included (7 Dec 2026)', async () => {
@@ -164,7 +165,7 @@ describe('storyImage', () => {
     const upload = vi.fn().mockResolvedValue('url');
     const items = [candidate({ source: 'Ultramarathon Database' }), candidate({ source: 'FatMarathoner', imageUrl: 'https://example.com/2.jpg' })];
     const result = await storyImage(bundle(items), 'slug', { fetch: fetchFn, upload });
-    expect(result.credit).toBe('Photo: FatMarathoner');
+    expect(result!.credit).toBe('Photo: FatMarathoner');
   });
 
   it('rejects a banner outside the photo aspect-ratio band', async () => {
@@ -172,14 +173,14 @@ describe('storyImage', () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ body: buf }));
     const upload = vi.fn().mockResolvedValue('card-url');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result.credit).toBeNull();
+    expect(result).toBeNull();
   });
 
   it('rejects a source over the 15MB content-length before downloading it', async () => {
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ contentLength: String(20 * 1024 * 1024) }));
     const upload = vi.fn().mockResolvedValue('card-url');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
-    expect(result.credit).toBeNull();
+    expect(result).toBeNull();
   });
 
   it('falls through to the next item when stamping throws', async () => {
@@ -196,6 +197,6 @@ describe('storyImage', () => {
       { fetch: fetchFn, upload, stamp }
     );
     expect(upload).toHaveBeenCalledTimes(1);
-    expect(result.url).toBe('url-2');
+    expect(result!.url).toBe('url-2');
   });
 });

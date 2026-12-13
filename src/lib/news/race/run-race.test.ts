@@ -113,7 +113,7 @@ describe('runRace', () => {
     expect(r2.skipped.filter((s) => s.reason === 'research cap (5 calls)')).toHaveLength(2);
   });
 
-  it('the story photo only ever comes from the first research candidate (never an outlet photo)', async () => {
+  it('the race photo is tried first, then any other source photo (no photo, no story)', async () => {
     const outlet: Candidate = { ...cand, url: 'https://outlet.test/report', source: 'Outlet', imageUrl: 'https://outlet.test/photo.jpg', photoCredit: 'Outlet' };
     const first: Candidate = { ...cand, imageUrl: 'https://race.test/photo.jpg', photoCredit: 'Race' };
     const { deps, calls } = setup({ toCandidates: async () => [first, outlet] });
@@ -122,8 +122,8 @@ describe('runRace', () => {
     const fetch = (async (u: string) => { fetched.push(String(u)); return new Response(null, { status: 404 }); }) as unknown as typeof globalThis.fetch;
     const b = { key: 'k', headline: 'H', items: [first, outlet, { ...outlet, url: 'https://more.test/x', imageUrl: 'https://more.test/p.jpg' }], verdicts: [], alreadyCovered: false } as unknown as Bundle;
     const img = await calls.runNews[0].deps!.image!(b, 'slug', { fetch, upload: async () => 'https://r2.test/slug.webp' });
-    expect(fetched).toEqual(['https://race.test/photo.jpg']);
-    expect(img.credit).toBeNull(); // the race photo failed: branded card, not the outlet's
+    expect(fetched).toEqual(['https://race.test/photo.jpg', 'https://outlet.test/photo.jpg', 'https://more.test/p.jpg']);
+    expect(img).toBeNull(); // every photo failed: no image, so runNews won't publish
   });
 
   it('a preview with no page from the race site is skipped (search-fallback pages are not enough); a roundup is not', async () => {

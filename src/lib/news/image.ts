@@ -148,12 +148,16 @@ export interface StoryImage {
   sourceWidth?: number | null;
 }
 
-/** The lead source's photo, else another source's, else a branded card; stored on R2. */
+/**
+ * The lead source's photo, else another source's, stored on R2 with its credit; null when no
+ * source has a usable photo. Every story has a real photo or isn't published (Stephen, 13 Dec
+ * 2026): the branded card is never a story's image.
+ */
 export async function storyImage(
   b: Bundle,
   slug: string,
   deps: StoryImageDeps = {}
-): Promise<StoryImage> {
+): Promise<StoryImage | null> {
   const doFetch = deps.fetch ?? fetch;
   const doUpload = deps.upload ?? uploadToR2;
   const doStamp = deps.stamp ?? stampImage;
@@ -167,11 +171,9 @@ export async function storyImage(
       const url = await doUpload(`news/${slug}.webp`, await doStamp(photo.buf, credit), 'image/webp');
       return { url, credit, sourceWidth: photo.width };
     } catch {
-      // A source image that fails to stamp or upload never holds the story back:
-      // try the next item, and if all fail, the branded card below is the final fallback.
+      // A source image that fails to stamp or upload: try the next item.
       continue;
     }
   }
-  const url = await doUpload(`news/${slug}.webp`, await brandedCard(b.headline), 'image/webp');
-  return { url, credit: null, sourceWidth: null };
+  return null;
 }

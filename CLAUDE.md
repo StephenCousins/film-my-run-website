@@ -34,6 +34,10 @@ After adding a dependency, run `npm install` so `package-lock.json` is in sync b
   relation `users` not `user`, compound key `provider_provider_account_id`. Check `prisma/schema.prisma` before
   writing DB code. Objects returned to the frontend use camelCase (`featuredImage: post.featured_image`). Getting this
   wrong breaks the build.
+- **Every news story has a real photo, or it is not published** (Stephen, 13 Dec 2026). Any source's photo will do,
+  credited (`Photo: <owner>`); `storyImage()` returns null rather than the branded card, the daily run then searches
+  once more for coverage with a photo and otherwise logs `no photo`. `news:publish` refuses without one; add a photo
+  by hand with `news:race-photos -- <id> <dir> --credit "<owner>"`.
 - **Images always use the full R2 public URL** (`https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/...`), never a
   relative path or an old WordPress URL. `images.filmmyrun.co.uk` was never set up and does not resolve. Patterns
   and upload script: `docs/images-r2.md`.

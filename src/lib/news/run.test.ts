@@ -290,6 +290,20 @@ describe('a news run', () => {
     expect(published).toHaveLength(3);
     expect(log.notPublished[0]).toEqual({ headline: 'E5', reason: 'error: timeout' });
   });
+  it('no photo, no story: one more search for coverage with a photo, then not published', async () => {
+    let searches = 0;
+    const { d, published } = deps({ gather: async () => [cand(5)], image: async () => null, more: async () => { searches++; return { items: [{ ...cand(0), url: 'https://x.test/p' }], costUsd: 0 }; } });
+    const log = await runNews({ now: new Date(), dryRun: false, deps: d as never });
+    expect(published).toHaveLength(0);
+    expect(log.notPublished).toEqual([{ headline: 'E5', reason: 'no photo' }]);
+    expect(searches).toBeGreaterThan(0);
+  });
+  it('a photo found by the extra search is published with its credit', async () => {
+    let n = 0;
+    const { d, published } = deps({ gather: async () => [cand(5)], image: async () => (n++ === 0 ? null : { url: 'u', credit: 'Photo: Found' }), more: async () => ({ items: [{ ...cand(0), url: 'https://x.test/p' }], costUsd: 0 }) });
+    await runNews({ now: new Date(), dryRun: false, deps: d as never });
+    expect(published.map((p) => p.photoCredit)).toEqual(['Photo: Found']);
+  });
   it('publishes the photo credit the image step returned', async () => {
     const { d, published } = deps();
     await runNews({ now: new Date(), dryRun: false, deps: d as never });

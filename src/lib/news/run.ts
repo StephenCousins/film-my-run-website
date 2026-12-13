@@ -381,7 +381,21 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
         await save(`${slug}.not-published.json`, { reason, story });
         continue;
       }
-      const img = !dryRun ? await d.image(b, slug) : outDir ? await d.image(b, slug, { upload: saveLocally(outDir) }) : null;
+      // No photo, no story (Stephen, 13 Dec 2026): any source's photo, credited, else one more
+      // search for coverage that carries one, else the story isn't published.
+      const findImage = () => !dryRun ? d.image(b, slug) : outDir ? d.image(b, slug, { upload: saveLocally(outDir) }) : Promise.resolve(undefined);
+      let img = await findImage();
+      if (img === null && !searched) {
+        const more = await d.more(b, now);
+        log.costUsd += more.costUsd;
+        b.items.push(...more.items);
+        if (more.items.length) img = await findImage();
+      }
+      if (img === null) {
+        log.notPublished.push({ headline: b.headline, reason: 'no photo' });
+        await save(`${slug}.not-published.json`, { reason: 'no photo', story });
+        continue;
+      }
       story.imageUrl = img?.url || null;
       story.photoCredit = img?.credit ?? null;
       story.imageSourceWidth = img?.sourceWidth ?? null;

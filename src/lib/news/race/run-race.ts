@@ -61,9 +61,9 @@ const NOTE: Record<RaceKind, string> = {
 
 const urlHost = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
-/** storyImage seeing only the first candidate (the one carrying the race photo): never an outlet's photo (spec). */
+/** storyImage trying the first candidate (the one carrying the race photo) first, then any other source's: no photo, no story (Stephen, 13 Dec 2026). */
 const firstCandidateImage = (candidates: Candidate[]): typeof storyImage =>
-  (b, slug, o) => storyImage({ ...b, items: b.items.filter((i) => i.url === candidates[0].url) }, slug, o);
+  (b, slug, o) => storyImage({ ...b, items: [...b.items.filter((i) => i.url === candidates[0].url), ...b.items.filter((i) => i.url !== candidates[0].url)] }, slug, o);
 
 /** The edition `--event` means: the next start after today for a preview, the most recent finish for a roundup. */
 function nearestEdition(e: MustCoverEvent, kind: RaceKind, now: Date): Edition | undefined {
