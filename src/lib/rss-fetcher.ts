@@ -364,24 +364,23 @@ export async function fetchAndStoreArticles(): Promise<{
           const articleGuid = item.guid || item.link;
           if (item['content:encoded']) feedHtmlByLink.set(articleLink, item['content:encoded']);
 
-          // Check if an article with the same title+source already exists
-          // This catches duplicates where the URL changed between syncs
+          // The same article already stored: same guid or link (a headline edited since, or the
+          // same post in several feeds, as RunABC's regional feeds share them), or the same
+          // title+source (the URL changed between syncs). Matching on title alone made those
+          // inserts fail on the unique guid every run (13 Dec 2026).
           const existing = await prisma.articles.findFirst({
-            where: {
-              title: item.title,
-              source: feed.name,
-            },
+            where: { OR: [{ guid: articleGuid }, { link: articleLink }, { title: item.title, source: feed.name }] },
           });
 
           if (existing) {
-            // Update the existing record (prefer the full permalink URL)
+            // Update the existing record (prefer the full permalink URL), unless another row
+            // already has that URL as its guid: then the guid and link stay as they are.
             const bestLink = articleLink.includes('?p=') ? (existing.link.includes('?p=') ? articleLink : existing.link) : articleLink;
-            const bestGuid = bestLink;
+            const clash = bestLink !== existing.guid && (await prisma.articles.findUnique({ where: { guid: bestLink }, select: { id: true } }));
             await prisma.articles.update({
               where: { id: existing.id },
               data: {
-                guid: bestGuid,
-                link: bestLink,
+                ...(clash ? {} : { guid: bestLink, link: bestLink }),
                 description,
                 image_url: imageUrl,
                 pub_date: pubDate,
