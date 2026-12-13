@@ -120,10 +120,11 @@ async function download(url: string, fetchFn: typeof fetch): Promise<{ buf: Buff
     const w = meta.width ?? 0;
     const h = meta.height ?? 0;
     if (w < NEWS_CONFIG.minSourceImageWidth) return null;
-    // ponytail: aspect-ratio band (1.0-2.5) is a heuristic for "not a banner or a logo/text
-    // graphic". Tighten, or replace with real content detection, if genuine photos get rejected.
+    // ponytail: aspect-ratio band (1.0-3.5) is a heuristic for "not a logo or a thin strip";
+    // looksLikeTextCard catches graphics. 3.5 since 13 Dec 2026: Run Ultra's 1500x450 header
+    // photos (3.33) were rejected and the story went out with no photo.
     const aspect = w / (h || 1);
-    if (aspect < 1.0 || aspect > 2.5) return null;
+    if (aspect < 1.0 || aspect > 3.5) return null;
     if (await looksLikeTextCard(buf)) return null;
     return { buf, width: w };
   } catch {

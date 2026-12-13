@@ -168,6 +168,14 @@ describe('storyImage', () => {
     expect(result!.credit).toBe('Photo: FatMarathoner');
   });
 
+  it("keeps a wide header photo like Run Ultra's 1500x450 (13 Dec 2026)", async () => {
+    const buf = await sharp(photo).resize(1500, 450, { fit: 'fill' }).jpeg().toBuffer();
+    const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ body: buf }));
+    const upload = vi.fn().mockResolvedValue('url');
+    const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
+    expect(result!.sourceWidth).toBe(1500);
+  });
+
   it('rejects a banner outside the photo aspect-ratio band', async () => {
     const buf = await fakeImage(3000, 600);
     const fetchFn = vi.fn().mockResolvedValue(fakeResponse({ body: buf }));
