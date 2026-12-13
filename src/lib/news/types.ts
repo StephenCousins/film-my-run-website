@@ -80,6 +80,8 @@ export interface RunLog {
   costUsd: number;
   /** Claude API key spend this run, on its own $100/month credit, not the ceiling (news_runs.claude_cost_usd). */
   claudeCostUsd: number;
+  /** Model calls by route this run (llm.ts routesThisRun): openrouter above 0 means something fell back. */
+  routes?: { cli: number; credit: number; openrouter: number };
   /** Claude API key spend this month before this run, for the report. */
   claudeMonthBeforeUsd?: number;
   stoppedByCeiling: boolean;

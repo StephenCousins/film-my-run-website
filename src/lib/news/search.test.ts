@@ -32,6 +32,20 @@ describe('more coverage from the web', () => {
     expect(r.costUsd).toBe(0.02);
   });
 
+  it('deep research: three searches, and an undated results page naming this year and the runner counts', async () => {
+    const results = '<html><body><article>' + '<p>Pennine Way 2026 results: Lucy Gossage first, a new record for the route this year.</p>'.repeat(4) + '</article></body></html>';
+    const queries: string[] = [];
+    const pages: Record<string, string> = { 'https://results.test/pw': results, 'https://nodate.test/old': body(null) };
+    const r = await moreCoverage(bundle, now, {
+      search: async (q: string) => { queries.push(q); return { urls: queries.length === 2 ? Object.keys(pages) : [], costUsd: 0.01 }; },
+      fetchHtml: async (u: string) => pages[u] ?? null,
+    }, 6, true);
+    expect(queries).toHaveLength(3);
+    expect(queries[1]).toContain('results 2026');
+    expect(r.items.map((i) => i.url)).toEqual(['https://results.test/pw']);
+    expect(r.costUsd).toBeCloseTo(0.03);
+  });
+
   it('reads the date from meta, JSON-LD or a time tag', () => {
     expect(publishedAt('<meta property="article:published_time" content="2026-09-20T08:00:00Z">')?.toISOString()).toBe('2026-09-20T08:00:00.000Z');
     expect(publishedAt('<script type="application/ld+json">{"datePublished":"2026-09-21"}</script>')?.toISOString().slice(0, 10)).toBe('2026-09-21');

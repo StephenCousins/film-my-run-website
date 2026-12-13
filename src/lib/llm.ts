@@ -140,6 +140,11 @@ function logKeySkip(label: string, next: string): void {
  *   hour (CLAUDE_KEY_OFF_MS), so a new month's credit is picked up again.
  */
 let claudeSpent = 0;
+/** Which route each model call took since the last reset: a news run's record of how often it fell back to OpenRouter. */
+const routeCounts = { cli: 0, credit: 0, openrouter: 0 };
+export function routesThisRun(): typeof routeCounts {
+  return { ...routeCounts };
+}
 let claudeBudget: { monthToDateUsd: number; budgetUsd: number } | null = null;
 let claudeKeyOff: { reason: string; until: number } | null = null;
 let claudeBusyInARow = 0;
@@ -249,6 +254,7 @@ async function completeViaClaudeCosted(
     claudeBusyInARow = 0;
     // Billed whatever the reply turns out to be (unfinished, empty, not JSON).
     claudeSpent += claudeCostUsd(route.model, message.usage);
+    routeCounts.credit++;
     if (message.stop_reason !== 'end_turn') throw new Error(`stop_reason ${message.stop_reason}`);
     const text = message.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
     if (!text) throw new Error('empty reply');
@@ -281,6 +287,7 @@ export async function completeText({
 
   const client = getClient();
 
+  routeCounts.openrouter++;
   const completion = await client.chat.completions.create({
     model,
     max_tokens: maxTokens,
@@ -312,6 +319,7 @@ export async function completeTextWithImage({
 
   const client = getClient();
 
+  routeCounts.openrouter++;
   const completion = await client.chat.completions.create({
     model,
     max_tokens: maxTokens,
@@ -413,6 +421,7 @@ export async function completeJsonViaClaude<T>(
     const data = parseJson<T>(raw);
     if (data === null) throw new Error('reply was not JSON');
     console.log(`claude-cli ok (${cliModel})`);
+    routeCounts.cli++;
     return { data, costUsd: 0, raw };
   } catch (e) {
     console.log(`claude-cli failed (${cliModel}): ${(e as Error).message.split('\n')[0].slice(0, 200)}, trying the next route`);
@@ -425,8 +434,18 @@ export async function completeJson<T>(
   run: ClaudeRunner = runClaude,
 ): Promise<{ data: T | null; costUsd: number; raw: string }> {
   const { model, prompt, system, maxTokens, schema } = opts;
-  const override = writerOverride();
-  if (!override && process.env.CLAUDE_CODE_OAUTH_TOKEN?.trim() && (model === WRITE_MODEL || model === CHECK_MODEL)) {
+  const isWriter = model === WRITE_MODEL || model === CHECK_MODEL;
+  // NEWS_WRITER (the day's top story, scripts/news-writer-test.ts): that model on the API key
+  // first. If it fails, the usual writer takes over, unless NEWS_WRITER_STRICT (the test) is set.
+  const override = isWriter ? writerOverride() : null;
+  if (override) {
+    const r = await completeViaClaudeCosted(override, { prompt, system, maxTokens }, { schema });
+    const data = r === null ? null : parseJson<T>(r.text);
+    if (data !== null) return { data, costUsd: 0, raw: r!.text };
+    if (process.env.NEWS_WRITER_STRICT) throw new Error(`NEWS_WRITER ${override.model}:${override.effort} failed (see log above)`);
+    console.warn(`write: ${override.model} failed, using the usual writer`);
+  }
+  if (process.env.CLAUDE_CODE_OAUTH_TOKEN?.trim() && isWriter) {
     const viaClaude = await completeJsonViaClaude<T>(opts, run);
     if (viaClaude) return viaClaude;
   }
@@ -435,12 +454,11 @@ export async function completeJson<T>(
   // paying OpenRouter for Opus. Its cost goes to the Claude credit
   // (claudeCreditSpentThisRun), not the news ceiling: `costUsd` is OpenRouter only.
   // Sorting and grouping use completeJsonClaudeFirst.
-  if (model === WRITE_MODEL || model === CHECK_MODEL) {
+  if (isWriter) {
     if (!claudeApiKey()) logKeySkip('write', 'OpenRouter');
-    const r = await completeViaClaudeCosted(override ?? CLAUDE_WRITER, { prompt, system, maxTokens }, { schema });
+    const r = await completeViaClaudeCosted(CLAUDE_WRITER, { prompt, system, maxTokens }, { schema });
     const data = r === null ? null : parseJson<T>(r.text);
     if (data !== null) return { data, costUsd: 0, raw: r!.text };
-    if (override) throw new Error(`NEWS_WRITER ${override.model}:${override.effort} failed (see log above)`);
   }
   return completeJsonViaOpenRouter<T>(opts);
 }
@@ -450,6 +468,7 @@ async function completeJsonViaOpenRouter<T>(
   { model, prompt, system, maxTokens, temperature = 0, schemaName, schema }: JsonCallOptions,
 ): Promise<{ data: T | null; costUsd: number; raw: string }> {
   const client = getClient();
+  routeCounts.openrouter++;
   const completion = await client.chat.completions.create({
     model,
     max_tokens: maxTokens,
@@ -496,6 +515,7 @@ export function resetOpenRouterHealth(): void {
   openRouterFailsInARow = 0;
   keySkipLogged.clear(); // and say "Claude API key not set" again, once, next run
   claudeSpent = 0;
+  Object.assign(routeCounts, { cli: 0, credit: 0, openrouter: 0 });
   claudeBudget = null;
   claudeKeyOff = null;
   claudeBusyInARow = 0;
@@ -679,6 +699,7 @@ async function searchViaClaude(query: string, maxResults: number, blockedDomains
     .finalMessage();
   // Billed whether or not the searches worked; the Claude credit, not the news ceiling.
   claudeSpent += claudeCostUsd(SEARCH_CLAUDE_MODEL, message.usage);
+  routeCounts.credit++;
   // The URLs come from the search results themselves, not the model's prose.
   const urls: string[] = [];
   const errors: string[] = [];
@@ -700,6 +721,7 @@ async function searchViaOpenRouter(query: string, maxResults: number, model: str
   if (off) throw new Error(`OpenRouter switched off for this run (${off})`);
   let completion: OpenAI.Chat.Completions.ChatCompletion;
   try {
+    routeCounts.openrouter++;
     completion = await getClient().chat.completions.create({
       model,
       max_tokens: 2000,

@@ -16,8 +16,9 @@ and `completeJsonClaudeFirst()` for the news pipeline, and `searchWeb()`.
 | News sort (`sortItem`) | Claude API key, Sonnet 5.5 (low effort) | Claude Code `claude -p --model sonnet` | OpenRouter, `SORT_MODEL` (Gemini 3.7 Flash) |
 | News group (`groupItems`) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `GROUP_MODEL` (Gemini 3.7 Flash) |
 | News writing and fact-check, runner bios (`completeJson` on `WRITE_MODEL`/`CHECK_MODEL`) | Claude Code `claude -p --model opus` (free on the subscription) | Claude API key, Opus 5.5 | OpenRouter, `anthropic/claude-opus-5.5` |
+| The run's top story, writing and fact-check (13 Dec 2026, `NEWS_CONFIG.topStoryWriter`; `NEWS_TOP_STORY_WRITER` overrides it, empty switches it off) | Claude API key, Fable 5.2 on high (~$0.11 a story) | the usual writer, as the row above | |
 | Social post copy (`writeSocialCopy`, `src/lib/social/copy.ts`, docs/social-posts.md) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `WRITE_MODEL` |
-| Extra-coverage search (`searchWeb`, `moreCoverage`) | Claude API key, Haiku 5.5 with Anthropic's `web_search` tool | OpenRouter web plugin on `SORT_MODEL` | none: the story goes ahead on its own sources |
+| Extra-coverage search (`searchWeb`, `moreCoverage`; importance 7+ always gets it, with results and race-report searches too, 13 Dec 2026) | Claude API key, Haiku 5.5 with Anthropic's `web_search` tool | OpenRouter web plugin on `SORT_MODEL` | none: the story goes ahead on its own sources |
 | News web sweep (`sweepTheWeb`, every daily run, 2 Dec 2026) | Claude API key, same search, 5 queries in English, Spanish, French and Italian (~14p a run) | none (`claudeOnly`) | skipped: the run uses the feeds alone |
 
 - **"Not set" includes empty.** GitHub passes a missing secret as an empty
@@ -106,8 +107,8 @@ Until 19 Nov 2026 OpenRouter came first for most jobs, with these exceptions:
   first, on the monthly API credit included with Stephen's Max plan
   ($100/month, expires unused): `WRITING_MODEL` on Opus 5.5, `JUDGE_MODEL`
   (Shoe Finder review checks and image verification) on Sonnet 5.5, everything
-  else on Haiku 5.5. The site assistant and Ask Wilson use Sonnet 5.5
-  (`src/lib/assistant/chat.ts`). No key, credit used up (a 400), any other API
+  else on Haiku 5.5. The site assistant and Ask Wilson use Opus 5.5 (Sonnet
+  5.5 until 13 Dec 2026; `src/lib/assistant/chat.ts`). No key, credit used up (a 400), any other API
   error, or a reply that didn't finish means OpenRouter, on the model the call
   names. The old `ANTHROPIC_API_KEY` on Railway is deliberately not used. See
   `completeViaClaude()` in `src/lib/llm.ts`.
@@ -196,3 +197,11 @@ no fallback of its own, so every caller falls back to a chat model.
 
 Rule of thumb from both trials: Jev pays where the current model is a pricier
 reasoning model. Against Flash Lite there is nothing to save.
+
+## Which route each call took
+
+Every news run records its model calls by route in `news_runs.summary.routes`
+(`cli`, `credit`, `openrouter`; `routesThisRun()` in llm.ts). `openrouter` above
+0 means something fell back. The credit's own balance is the badge in the Claude
+Console: the account is an individual org, so there is no Admin API key for a
+usage report (13 Dec 2026).

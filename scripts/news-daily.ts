@@ -57,6 +57,7 @@ const outDir = dryRun ? `news-dry-run/${new Date().toISOString().slice(0, 10)}` 
     `${dryRun ? `DRY RUN (stories in ${outDir}). ` : ''}${log.published.length} published, ${log.notPublished.length} not published, ${log.itemsSeen} items seen.`,
     openRouterLine(log.costUsd),
     claudeCreditLine(log.claudeCostUsd, log.claudeMonthBeforeUsd),
+    log.routes ? `Model calls: ${log.routes.cli} subscription, ${log.routes.credit} Claude credit, ${log.routes.openrouter} OpenRouter${log.routes.openrouter ? ' (fell back)' : ''}.` : '',
     log.stoppedByCeiling ? `Stopped at the £${NEWS_CONFIG.monthlyCeilingGbp} monthly ceiling (OpenRouter spend).` : '',
     ...runLines(log as unknown as RunSummary, dryRun),
   ].filter(Boolean).join('\n');

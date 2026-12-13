@@ -41,36 +41,51 @@ const liveDeps: CoverageDeps = { search: (q) => searchWeb(q, { blockedDomains: N
  * 14-day rule and the fact-check (which reads these too) still hold.
  * articleId 0: these are not feed items, so nothing marks them seen.
  */
-export async function moreCoverage(b: Bundle, now: Date, deps: CoverageDeps = liveDeps, want = 3): Promise<{ items: Candidate[]; costUsd: number }> {
+export async function moreCoverage(b: Bundle, now: Date, deps: CoverageDeps = liveDeps, want = 3, deep = false): Promise<{ items: Candidate[]; costUsd: number }> {
   const hosts = new Set(b.items.map((i) => new URL(i.url).hostname.replace(/^www\./, '')));
-  // Extra coverage is a nice-to-have: if the search can't run (no Claude key or it failed, and
-  // OpenRouter down or switched off for the run), the story goes ahead on the sources it has, and
-  // the run carries on. searchWeb logs which provider answered.
-  let found: { urls: string[]; costUsd: number };
-  try {
-    found = await deps.search(`${b.headline} (${now.getUTCFullYear()})`);
-  } catch (e) {
-    console.warn(`search: skipped for "${b.headline}" (${(e as Error).message.split('\n')[0].slice(0, 200)}), going ahead without extra coverage`);
-    // A failed OpenRouter call costs nothing; a billed Claude search went to the Claude credit (llm.ts).
-    return { items: [], costUsd: 0 };
-  }
-  const { urls, costUsd } = found;
+  const year = now.getUTCFullYear();
+  // Deep research (important stories, Stephen 13 Dec 2026): results pages and race reports or
+  // interviews as well as news coverage.
+  const queries = [`${b.headline} (${year})`, ...(deep ? [`${b.headline} results ${year}`, `${b.headline} race report OR interview`] : [])];
   const since = now.getTime() - NEWS_CONFIG.windowDays * 86_400_000;
   const items: Candidate[] = [];
-  for (const url of urls) {
+  let costUsd = 0;
+  for (const q of queries) {
     if (items.length >= want) break;
-    let host: string;
-    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { continue; }
-    if (hosts.has(host) || isSkipHost(host)) continue;
-    const html = await deps.fetchHtml(url);
-    if (!html) continue;
-    const when = publishedAt(html);
-    if (!when || when.getTime() < since || when.getTime() > now.getTime() + 86_400_000) continue;
-    const page = extractPage(html, url, host);
-    if (!page.text) continue;
-    const site = cheerio.load(html)('meta[property="og:site_name"]').attr('content')?.trim() || host;
-    hosts.add(host);
-    items.push({ articleId: 0, url, source: site, title: b.headline, pubDate: when, summary: '', text: page.text, imageUrl: page.imageUrl, photoCredit: page.photoCredit });
+    // Extra coverage is a nice-to-have: if the search can't run (no Claude key or it failed, and
+    // OpenRouter down or switched off for the run), the story goes ahead on the sources it has, and
+    // the run carries on. searchWeb logs which provider answered.
+    let found: { urls: string[]; costUsd: number };
+    try {
+      found = await deps.search(q);
+    } catch (e) {
+      console.warn(`search: skipped for "${q}" (${(e as Error).message.split('\n')[0].slice(0, 200)}), going ahead without it`);
+      // A failed OpenRouter call costs nothing; a billed Claude search went to the Claude credit (llm.ts).
+      continue;
+    }
+    costUsd += found.costUsd;
+    for (const url of found.urls) {
+      if (items.length >= want) break;
+      let host: string;
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { continue; }
+      if (hosts.has(host) || isSkipHost(host)) continue;
+      const html = await deps.fetchHtml(url);
+      if (!html) continue;
+      const page = extractPage(html, url, host);
+      if (!page.text) continue;
+      let when = publishedAt(html);
+      // ponytail: results pages rarely say when they were published. In deep research an undated
+      // page counts if it names this year and two of the headline's capitalised words (names, the
+      // race); tighten if old editions' results slip through.
+      if (!when && deep && page.text.includes(String(year)) && namesFrom(b.headline).filter((w) => page.text!.includes(w)).length >= 2) when = now;
+      if (!when || when.getTime() < since || when.getTime() > now.getTime() + 86_400_000) continue;
+      const site = cheerio.load(html)('meta[property="og:site_name"]').attr('content')?.trim() || host;
+      hosts.add(host);
+      items.push({ articleId: 0, url, source: site, title: b.headline, pubDate: when, summary: '', text: page.text, imageUrl: page.imageUrl, photoCredit: page.photoCredit });
+    }
   }
   return { items, costUsd };
 }
+
+/** The headline's capitalised words of 4+ letters (runner and race names), for matching an undated page. */
+export const namesFrom = (headline: string) => [...new Set(headline.match(/\b\p{Lu}[\p{L}'-]{3,}/gu) ?? [])];

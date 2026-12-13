@@ -510,17 +510,28 @@ describe('Claude API key spend: its own $100 credit, not the £15 ceiling (19 No
   };
   const withKey = async <T>(fn: () => Promise<T>): Promise<T> => {
     process.env.ANTHROPIC_CREDIT_API_KEY = 'c';
+    process.env.NEWS_TOP_STORY_WRITER = ''; // every story on the usual writer here; the Fable top story has its own test
     const token = process.env.CLAUDE_CODE_OAUTH_TOKEN;
     delete process.env.CLAUDE_CODE_OAUTH_TOKEN; // never the real CLI from a test
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try { return await fn(); } finally {
       delete process.env.ANTHROPIC_CREDIT_API_KEY;
+      delete process.env.NEWS_TOP_STORY_WRITER;
       if (token !== undefined) process.env.CLAUDE_CODE_OAUTH_TOKEN = token;
       log.mockRestore(); warn.mockRestore(); finalMessage.mockClear();
     }
   };
 
+  it("the run's top story is written by Fable 5.2 on high, the rest by the usual writer (13 Dec 2026)", () => withKey(async () => {
+    delete process.env.NEWS_TOP_STORY_WRITER;
+    const models: string[] = [];
+    const { d } = deps({ write: async (b: Bundle) => { models.push(process.env.NEWS_WRITER ?? 'usual'); return keyWriter(b); }, check: async () => ({ ok: true, unsupported: [], costUsd: 0 }) });
+    await runNews({ now: new Date(), dryRun: false, deps: d as never });
+    expect(models.filter((m) => m === 'claude-fable-5-2:high')).toHaveLength(1);
+    expect(models.filter((m) => m === 'usual')).toHaveLength(models.length - 1);
+    expect(process.env.NEWS_WRITER).toBeUndefined();
+  }));
   it('goes to log.claudeCostUsd, never costUsd, and never stops the run at the ceiling', () => withKey(async () => {
     // $18.85 of OpenRouter already this month: one OpenRouter-priced story fits (see the ceiling
     // test above). Here the writing is on the key, $16 of it, and all four stories go out.

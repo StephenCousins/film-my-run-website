@@ -15,6 +15,7 @@ const n = Number(flag('--n', '5'));
 const writers = [flag('--a', 'claude-opus-5-5:medium'), flag('--b', 'claude-fable-5-2:high')];
 
 (async () => {
+  process.env.NEWS_WRITER_STRICT = '1'; // a failed writer is an error here, not a quiet switch to the usual one
   const stories = await prisma.news_stories.findMany({ where: { status: 'published' }, orderBy: { published_at: 'desc' }, take: n });
   const out: string[] = ['# Writer test: read blind, pick X or Y for each story\n'];
   const key: string[] = ['# Key\n'];

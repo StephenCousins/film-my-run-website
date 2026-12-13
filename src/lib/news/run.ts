@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { claudeCreditSpentThisRun, resetOpenRouterHealth, setClaudeCreditBudget } from '@/lib/llm';
+import { claudeCreditSpentThisRun, resetOpenRouterHealth, routesThisRun, setClaudeCreditBudget } from '@/lib/llm';
 import { NEWS_CONFIG } from './config';
 import { gatherCandidates } from './gather';
 import { bundleImportance, groupItems } from './group';
@@ -31,7 +31,7 @@ export interface RunDeps {
   /** Puts right only what the checks flagged (editStory). */
   edit: (d: Draft, b: Bundle, fix: Fix) => Promise<{ draft: Draft | null; costUsd: number }>;
   /** Other sites' reports of the event, when its own source can't be read or stands alone. */
-  more: (b: Bundle, now: Date) => Promise<{ items: Candidate[]; costUsd: number }>;
+  more: (b: Bundle, now: Date, deep?: boolean) => Promise<{ items: Candidate[]; costUsd: number }>;
   /** Our runner files for the runners a bundle names (a source for writer and checker). */
   runnerFiles: (b: Bundle) => Promise<Candidate[]>;
   /** Runner pages for the people new stories name (runners/auto.ts). */
@@ -114,7 +114,7 @@ const liveDeps: RunDeps = {
   group: (items, recent) => groupItems(items, recent),
   write: (b, now, avoid, unsupported) => writeStory(b, now, undefined, avoid, unsupported),
   edit: (d, b, fix) => editStory(d, b, fix),
-  more: (b, now) => moreCoverage(b, now),
+  more: (b, now, deep) => moreCoverage(b, now, undefined, deep ? 6 : 3, deep),
   runnerFiles: (b) => runnerCandidates(b),
   autoProfiles: (names, budget) => autoProfiles(names, budget),
   check: (d, b) => checkFacts(d, b),
@@ -191,6 +191,7 @@ export async function runNews(opts: RunOpts): Promise<RunLog> {
   } finally {
     // The Claude key's spend is added up in llm.ts, not passed back through each call.
     log.claudeCostUsd = claudeCreditSpentThisRun();
+    log.routes = routesThisRun();
   }
 }
 
@@ -281,7 +282,13 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
   // so a gap bundle (picked last) checks them too: a feed story on the race whose headline missed
   // its name otherwise gets a second story from the gap-filler (Shanghai Marathon, 7 Dec 2026).
   const publishedNow: { title: string; content: string }[] = [];
+  // The run's top story is written by NEWS_CONFIG.topStoryWriter (NEWS_WRITER, llm.ts).
+  // NEWS_TOP_STORY_WRITER overrides it without a deploy; set it empty to switch it off.
+  const topWriter = process.env.NEWS_TOP_STORY_WRITER ?? NEWS_CONFIG.topStoryWriter;
+  const top = picked.reduce<Bundle | null>((a, x) => (!a || bundleImportance(x) > bundleImportance(a) ? x : a), null);
   for (const b of picked) {
+    if (b === top && topWriter) process.env.NEWS_WRITER = topWriter;
+    else delete process.env.NEWS_WRITER;
     const gapEvent = b.key.startsWith('must-cover-') && b.items.length === 0 ? MUST_COVER.find((e) => e.name === b.mustCover) : undefined;
     if (gapEvent && publishedNow.some((s) => mentions(gapEvent, `${s.title}\n${s.content}`))) {
       log.skipped.push({ headline: b.headline, reason: 'already covered' });
@@ -307,10 +314,13 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
       }
       // Our own runner files first: facts the writer can use without a web search.
       b.items.push(...(await d.runnerFiles(b).catch((e) => { console.error('runnerFiles failed:', e); return []; })));
-      // Its own source unreadable or alone: look for other sites' reports first (after
-      // markSeen, so web finds, articleId 0, are never recorded as feed items).
-      if (b.items.filter((i) => i.text && i.source !== RUNNER_FILE_SOURCE).length < 2) {
-        const more = await d.more(b, now);
+      // Its own source unreadable or alone, or an important story (deep research: more coverage,
+      // results pages, race reports): look for other sites' reports first (after markSeen, so web
+      // finds, articleId 0, are never recorded as feed items).
+      const deep = bundleImportance(b) >= NEWS_CONFIG.deepResearchImportance;
+      const ranMore = deep || b.items.filter((i) => i.text && i.source !== RUNNER_FILE_SOURCE).length < 2;
+      if (ranMore) {
+        const more = await d.more(b, now, deep);
         log.costUsd += more.costUsd;
         b.items.push(...more.items);
       }
@@ -423,6 +433,7 @@ async function run(log: RunLog, { now, dryRun, outDir, deps = {}, maxStories, fi
       log.notPublished.push({ headline: b.headline, reason: `error: ${errorText(e)}` });
     }
   }
+  delete process.env.NEWS_WRITER;
   // Facebook + Instagram (src/lib/social), once all the run's stories are out: at most one
   // post, the newest story with a usable photo, and only if today's post hasn't gone out
   // already. The others get a skipped row saying why, at no cost. A run with no suitable

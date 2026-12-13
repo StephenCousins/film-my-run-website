@@ -34,6 +34,13 @@ export const NEWS_CONFIG = {
   bigStory: 8,
   /** Below this (after fading) a story is not worth a slot: quiet days were filling up with other countries' domestic news (Stephen, 10 Nov 2026). */
   minImportance: 3,
+  /**
+   * At or above this importance a story gets the deep research step: more coverage searched
+   * (results pages, race reports, interviews) whatever it already has (Stephen, 13 Dec 2026).
+   */
+  deepResearchImportance: 7,
+  /** The run's top story is written and checked by this model on the API credit (Stephen, 13 Dec 2026); the usual writer if it fails. */
+  topStoryWriter: 'claude-fable-5-2:high',
   /** Feeds that can back up a story but never lead one. */
   referenceOnlySources: ['Marathon Investigation'] as readonly string[],
 } as const;
