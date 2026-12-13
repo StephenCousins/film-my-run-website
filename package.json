@@ -26,6 +26,7 @@
     "news:daily": "tsx --tsconfig tsconfig.json scripts/news-daily.ts",
     "news:publish": "tsx --tsconfig tsconfig.json scripts/news-publish.ts",
     "news:unimage": "tsx --tsconfig tsconfig.json scripts/news-unimage.ts",
+    "news:writer-test": "tsx --tsconfig tsconfig.json scripts/news-writer-test.ts",
     "news:story": "tsx --tsconfig tsconfig.json scripts/news-story.ts",
     "news:race": "tsx --tsconfig tsconfig.json scripts/news-race.ts",
     "news:race-photos": "tsx --tsconfig tsconfig.json scripts/news-race-photos.ts",

@@ -73,7 +73,17 @@ export const JUDGE_MODEL = 'google/gemini-3.7-flash';
  * other API error, or a reply that didn't finish. The old ANTHROPIC_API_KEY on
  * Railway is deliberately not used.
  */
-type ClaudeRoute = { model: string; effort: 'low' | 'medium' };
+type ClaudeRoute = { model: string; effort: 'low' | 'medium' | 'high' | 'max' };
+/**
+ * NEWS_WRITER="claude-fable-5-2:high" sends news writing and fact-checking straight to that
+ * model on the API key, skipping the subscription CLI (scripts/news-writer-test.ts).
+ */
+function writerOverride(): ClaudeRoute | null {
+  const v = process.env.NEWS_WRITER?.trim();
+  if (!v) return null;
+  const [model, effort = 'medium'] = v.split(':');
+  return { model, effort: effort as ClaudeRoute['effort'] };
+}
 const CLAUDE_WRITER: ClaudeRoute = { model: 'claude-opus-5-5', effort: 'medium' };
 const CLAUDE_ROUTES: Record<string, ClaudeRoute> = {
   [WRITING_MODEL]: CLAUDE_WRITER,
@@ -415,7 +425,8 @@ export async function completeJson<T>(
   run: ClaudeRunner = runClaude,
 ): Promise<{ data: T | null; costUsd: number; raw: string }> {
   const { model, prompt, system, maxTokens, schema } = opts;
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN?.trim() && (model === WRITE_MODEL || model === CHECK_MODEL)) {
+  const override = writerOverride();
+  if (!override && process.env.CLAUDE_CODE_OAUTH_TOKEN?.trim() && (model === WRITE_MODEL || model === CHECK_MODEL)) {
     const viaClaude = await completeJsonViaClaude<T>(opts, run);
     if (viaClaude) return viaClaude;
   }
@@ -426,9 +437,10 @@ export async function completeJson<T>(
   // Sorting and grouping use completeJsonClaudeFirst.
   if (model === WRITE_MODEL || model === CHECK_MODEL) {
     if (!claudeApiKey()) logKeySkip('write', 'OpenRouter');
-    const r = await completeViaClaudeCosted(CLAUDE_WRITER, { prompt, system, maxTokens }, { schema });
+    const r = await completeViaClaudeCosted(override ?? CLAUDE_WRITER, { prompt, system, maxTokens }, { schema });
     const data = r === null ? null : parseJson<T>(r.text);
     if (data !== null) return { data, costUsd: 0, raw: r!.text };
+    if (override) throw new Error(`NEWS_WRITER ${override.model}:${override.effort} failed (see log above)`);
   }
   return completeJsonViaOpenRouter<T>(opts);
 }

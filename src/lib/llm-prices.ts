@@ -12,8 +12,9 @@ export const CLAUDE_PRICES: Record<string, { inPerMTok: number; outPerMTok: numb
   'claude-haiku-5-5': { inPerMTok: 0.1, outPerMTok: 0.5 },
   'claude-sonnet-5-5': { inPerMTok: 2, outPerMTok: 10 },
   'claude-opus-5-5': { inPerMTok: 4, outPerMTok: 20 },
+  'claude-fable-5-2': { inPerMTok: 8, outPerMTok: 40 },
 };
-/** A model missing from the table is priced as Opus, the dearest: better to stop early than overspend. */
+/** A model missing from the table is priced as Opus: add any dearer model (Fable) above, or it is undercounted. */
 const UNKNOWN = CLAUDE_PRICES['claude-opus-5-5'];
 /** The server-side web search tool: $10 per 1,000 searches, on top of tokens. */
 export const WEB_SEARCH_USD = 10 / 1000;

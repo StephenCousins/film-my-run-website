@@ -1,0 +1,29 @@
+name: News writer test
+# Rewrites the last N published stories with two writers for a blind comparison (scripts/news-writer-test.ts).
+# Publishes nothing; the result is the news-writer-test artifact. Costs Claude API credit (~$1-2 for 5 stories).
+on:
+  workflow_dispatch:
+    inputs:
+      n: { description: 'Stories', type: string, default: '5' }
+      a: { description: 'Writer A (model:effort)', type: string, default: 'claude-opus-5-5:medium' }
+      b: { description: 'Writer B (model:effort)', type: string, default: 'claude-fable-5-2:high' }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npx prisma generate
+      - run: npm run news:writer-test -- --n "$N" --a "$A" --b "$B"
+        env:
+          N: ${{ inputs.n }}
+          A: ${{ inputs.a }}
+          B: ${{ inputs.b }}
+          DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+          ANTHROPIC_CREDIT_API_KEY: ${{ secrets.ANTHROPIC_CREDIT_API_KEY }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: news-writer-test, path: news-writer-test/, if-no-files-found: ignore }
