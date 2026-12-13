@@ -140,6 +140,14 @@ async function raceResults(): Promise<string> {
     }
   });
 
+  // A page with no title is an error or challenge page served as 200 (GitHub's runners got 40% of them, 13 Dec 2026):
+  // refuse to write a pack built from them.
+  const blank = pages.filter((p) => p && !p.title);
+  if (blank.length > paths.length * 0.02) {
+    console.log(`first blank page: ${blank[0]!.path}`);
+    throw new Error(`${blank.length} of ${paths.length} pages came back blank; pack not written`);
+  }
+
   const full: string[] = [];
   const lists = new Map<string, string[]>(SECTIONS.map(([, h]) => [h, []]));
   for (const p of pages) {
