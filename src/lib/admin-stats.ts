@@ -1,5 +1,5 @@
 // Everything /admin/stats shows, from tables the site already fills (page_views, newsletter_subscribers, orders,
-// quiz_results, fartlex_results, assistant_messages, push_devices) plus site_events (tool uses, outbound clicks,
+// quiz_results, assistant_messages, push_devices) plus site_events (tool uses, outbound clicks,
 // app API calls). Windows are rolling: the last 7 and 30 days.
 import { prisma } from '@/lib/db';
 
@@ -15,7 +15,7 @@ export const TOOLS = [
   { label: 'stone-tracker', path: '/tools/stone-tracker', name: 'Stone tracker (search)' },
   { label: 'parkrun', path: '/tools/parkrun', name: 'parkrun stats' },
   { label: 'runner-quiz', path: '/tools/runner-quiz', name: 'Runner quiz (finished)' },
-  { label: 'fartlex', path: '/games/fartlex', name: 'Fartlex (games, signed in)' },
+  { label: 'fartlex', path: '/games/fartlex', name: 'Fartlex (games finished)' },
   { label: 'runguessr', path: '/games/runguessr', name: 'RunGuessr (games finished)' },
   { label: 'assistant', path: null, name: 'Site assistant (questions)' },
 ] as const;
@@ -79,9 +79,12 @@ export async function loadStats() {
     prisma.$queryRaw<{ uses7: bigint; uses30: bigint }[]>`
       SELECT count(*) FILTER (WHERE created_at > now() - interval '7 days') uses7, count(*) uses30
       FROM quiz_results WHERE created_at > now() - interval '30 days'`,
+    // Every finished game, signed in or not (logged by /word-run/record since 14 Dec 2026). The app resends a
+    // finished game each time it opens, so a game is a distinct (player, puzzle).
     prisma.$queryRaw<{ uses7: bigint; uses30: bigint; people30: bigint }[]>`
-      SELECT count(*) FILTER (WHERE created_at > now() - interval '7 days') uses7, count(*) uses30, count(DISTINCT user_id) people30
-      FROM fartlex_results WHERE created_at > now() - interval '30 days'`,
+      SELECT count(DISTINCT (session_id, split_part(detail, ' ', 1))) FILTER (WHERE created_at > now() - interval '7 days') uses7,
+             count(DISTINCT (session_id, split_part(detail, ' ', 1))) uses30, count(DISTINCT session_id) people30
+      FROM site_events WHERE name = 'tool' AND label = 'fartlex' AND created_at > now() - interval '30 days'`,
     prisma.$queryRaw<{ uses7: bigint; uses30: bigint; people30: bigint }[]>`
       SELECT count(*) FILTER (WHERE created_at > now() - interval '7 days') uses7, count(*) uses30, count(DISTINCT session_id) people30
       FROM assistant_messages WHERE role = 'user' AND source = 'site' AND created_at > now() - interval '30 days'`,

@@ -30,10 +30,21 @@ function save(s: Saved) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode: the game still works, it just forgets */ }
 }
 
+/** A random id this browser keeps, so /admin/stats can count players who never sign in. */
+function playerId(): string | undefined {
+  try {
+    let id = localStorage.getItem('fartlex-player');
+    if (!id) localStorage.setItem('fartlex-player', (id = crypto.randomUUID()));
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Sends a finished game and/or this browser's old record to the account; null when signed out or offline. */
 async function sync(body: { result?: { puzzle: number; guesses: string[] }; stats?: Stats }): Promise<{ stats: Stats; today: { guesses: string[] } | null } | 'signed_out' | null> {
   try {
-    const r = await fetch('/api/app/v1/word-run/record', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('/api/app/v1/word-run/record', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, player: playerId() }) });
     if (r.status === 401) return 'signed_out';
     const j = await r.json();
     return j.ok ? j : null;
