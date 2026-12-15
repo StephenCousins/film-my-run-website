@@ -14,6 +14,8 @@ export interface CopyStory {
   photoCredit: string | null;
   topic?: string | null;
   tag: SocialTag;
+  /** Stephen's own line the caption must also carry (e.g. "the video is on the YouTube channel now"). */
+  note?: string;
 }
 
 export interface SocialCopy {
@@ -138,7 +140,7 @@ function prompt(s: CopyStory): string {
 3. "caption": 1 to 3 short, punchy sentences, ${CAPTION_TARGET} characters at most in total. Hook first: open with the single most striking fact (who, what, the number). Then at most one or two sentences of context. Plain, factual, British English, like a runner telling other runners. Facts only from the story; no hype words (epic, incredible, insane), no em dashes. Do NOT include a link, hashtags, emoji or the photo credit: they are added after.
 4. "hashtags": 3 to 6 relevant hashtags (the race, the discipline, e.g. #UTMB #trailrunning). No spaces inside a tag.
 
-The card's tag is ${s.tag}.
+${s.note ? `The caption must also say this, in your own words, as its last sentence: ${s.note}\n\n` : ''}The card's tag is ${s.tag}.
 
 Title: ${s.title}
 Excerpt: ${s.excerpt}

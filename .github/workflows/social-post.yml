@@ -5,6 +5,7 @@ on:
     inputs:
       story_id: { description: 'news_stories.id', type: string, required: true }
       cap: { description: 'none = past the daily cap; race = respect the race-story allowance (one a day)', type: choice, options: [none, race], default: none }
+      note: { description: 'optional line the caption must also carry, e.g. the video is on the YouTube channel now', type: string, required: false, default: '' }
 # One post run per story at a time: a second dispatch waits, then finds the first one's row.
 concurrency: { group: 'social-post-${{ inputs.story_id }}', cancel-in-progress: false }
 permissions: { contents: read }
@@ -22,6 +23,7 @@ jobs:
         env:
           STORY_ID: ${{ inputs.story_id }}
           CAP: ${{ inputs.cap }}
+          NOTE: ${{ inputs.note }}
           DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

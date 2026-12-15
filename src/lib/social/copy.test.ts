@@ -87,6 +87,21 @@ describe('writeSocialCopy', () => {
     expect(c.costUsd).toBe(0);
     vi.restoreAllMocks();
   });
+  it("passes Stephen's note to the writer only when given", async () => {
+    vi.stubEnv('ANTHROPIC_CREDIT_API_KEY', '');
+    vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'x');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const asked: string[] = [];
+    const run = vi.fn(async (_args: string[], stdin: string) => {
+      asked.push(stdin);
+      return JSON.stringify({ result: JSON.stringify({ headline: 'h', highlight: [], caption: 'c.', hashtags: [] }) });
+    });
+    await writeSocialCopy({ ...story, note: 'the video is on the YouTube channel now' }, run);
+    await writeSocialCopy(story, run);
+    expect(asked[0]).toContain('must also say this, in your own words, as its last sentence: the video is on the YouTube channel now');
+    expect(asked[1]).not.toContain('must also say this');
+    vi.restoreAllMocks();
+  });
   it('throws when the reply has no headline (the post is then recorded as failed)', async () => {
     vi.stubEnv('ANTHROPIC_CREDIT_API_KEY', '');
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'x');

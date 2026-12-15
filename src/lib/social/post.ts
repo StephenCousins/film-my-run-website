@@ -140,7 +140,7 @@ export const liveSocialDeps: SocialDeps = {
 export async function socialPostForStory(
   storyId: number,
   over: Partial<SocialDeps> = {},
-  opts: { lane?: SocialLane; /** Skips ONLY the daily allowance; every other rule still applies. */ ignoreCap?: boolean } = {},
+  opts: { lane?: SocialLane; /** Skips ONLY the daily allowance; every other rule still applies. */ ignoreCap?: boolean; /** Extra line for the caption (CopyStory.note). */ note?: string } = {},
 ): Promise<SocialOutcome> {
   const d: SocialDeps = { ...liveSocialDeps, ...over };
   const claudeBefore = claudeCreditSpentThisRun();
@@ -170,7 +170,7 @@ export async function socialPostForStory(
       title: story.title, excerpt: story.excerpt, topic: story.topic, importance: story.importance,
       verdictTypes: await d.verdictTypes(storyId), publishedAt: story.published_at, now,
     });
-    const copy = await d.copy({ slug: story.slug, title: story.title, excerpt: story.excerpt, content: story.content, photoCredit: story.photo_credit, topic: story.topic, tag });
+    const copy = await d.copy({ slug: story.slug, title: story.title, excerpt: story.excerpt, content: story.content, photoCredit: story.photo_credit, topic: story.topic, tag, note: opts.note });
     costUsd += copy.costUsd;
     const words = { tag, headline: copy.headline, caption_facebook: copy.captionFacebook, caption_instagram: copy.captionInstagram };
     const card = await d.render({ photo: await d.fetchPhoto(story.image_url!), headline: copy.headline, highlight: copy.highlight, tag, credit: story.photo_credit });
