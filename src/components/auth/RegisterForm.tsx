@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import NewsletterCheckbox from '@/components/newsletter/NewsletterCheckbox';
 import CodeSignIn from './CodeSignIn';
+import Honeypot from '@/components/bot-protection/Honeypot';
+import { TURNSTILE_WAIT_MESSAGE, useTurnstile } from '@/components/bot-protection/useTurnstile';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { User, Mail, Lock, Eye, EyeOff, Loader2, Check, X } from 'lucide-react';
@@ -31,6 +33,10 @@ export default function RegisterForm() {
   const [newsletter, setNewsletter] = useState(false);
   // Set once the account exists: the form becomes the emailed-code step.
   const [registered, setRegistered] = useState<{ email: string; password: string } | null>(null);
+  const [companyWebsite, setCompanyWebsite] = useState('');
+  const turnstile = useTurnstile('register');
+  // The newsletter box sends a confirmation email: say so once the account exists.
+  const [newsletterRequested, setNewsletterRequested] = useState(false);
 
   const allRequirementsMet = passwordRequirements.every((req) =>
     req.test(password)
@@ -47,12 +53,20 @@ export default function RegisterForm() {
       return;
     }
 
+    const turnstileToken = await turnstile.getToken();
+    if (turnstile.enabled && !turnstileToken) {
+      setFormError(TURNSTILE_WAIT_MESSAGE);
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, newsletter }),
+        body: JSON.stringify({ name, email, password, newsletter, companyWebsite, turnstileToken }),
       });
+      turnstile.reset();
 
       const data = await response.json();
 
@@ -63,8 +77,10 @@ export default function RegisterForm() {
       }
 
       // The password can't sign in until the address is proved: ask for the emailed code.
+      setNewsletterRequested(newsletter);
       setRegistered({ email, password });
     } catch {
+      turnstile.reset();
       setFormError('Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
@@ -80,6 +96,11 @@ export default function RegisterForm() {
       <div className="w-full max-w-md mx-auto">
         <div className="bg-surface rounded-2xl shadow-xl border border-border p-8">
           <h1 className="text-2xl font-display font-bold text-foreground text-center mb-6">Confirm your email</h1>
+          {newsletterRequested && (
+            <p className="text-sm text-secondary mb-4">
+              Newsletter: check your inbox to confirm your subscription. We&apos;ve sent a separate email with a link to click.
+            </p>
+          )}
           <CodeSignIn callbackUrl="/" registered={registered} />
         </div>
       </div>
@@ -144,7 +165,8 @@ export default function RegisterForm() {
         </div>
 
         {/* Registration Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 relative">
+          <Honeypot value={companyWebsite} onChange={setCompanyWebsite} />
           <div>
             <label
               htmlFor="name"
@@ -247,6 +269,8 @@ export default function RegisterForm() {
           </div>
 
           <NewsletterCheckbox className="mt-5" checked={newsletter} onChange={setNewsletter} label="Send me the Film My Run newsletter" />
+
+          {turnstile.widget}
 
           <button
             type="submit"

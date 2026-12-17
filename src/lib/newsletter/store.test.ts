@@ -10,7 +10,7 @@ const row = { email: 'a@x.com', status: 'active', token: 't', basis: 'consent', 
 describe('liveNewsletterStore.create', () => {
   it('a duplicate email (P2002, a concurrent retry) counts as already there, never a 500', async () => {
     create.mockRejectedValueOnce(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
-    await expect(liveNewsletterStore.create(row)).resolves.toBeUndefined();
+    await expect(liveNewsletterStore.create(row)).resolves.toBe(false);
   });
   it('any other database error still throws', async () => {
     create.mockRejectedValueOnce(Object.assign(new Error('connection lost'), { code: 'P1001' }));

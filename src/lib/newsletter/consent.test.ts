@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { memoryStore, subscribe, subscribeAfterPayment, unsubscribe, unsubscribeByToken, isSubscribed, footerSubscribe, confirmToken, checkConfirmToken, SOURCES, type Subscriber } from './consent';
+import { memoryStore, subscribe, subscribeAfterPayment, unsubscribe, unsubscribeByToken, isSubscribed, footerSubscribe, confirmToken, checkConfirmToken, confirmSubscription, confirmIssuedAt, CONFIRM_TTL_MS, SOURCES, type Subscriber } from './consent';
 import { handleApple, handleRequestCode, handleVerify, resetMemberLimits, type Member, type MemberDeps } from '@/lib/members/handlers';
 import { handleGetNewsletter, handlePostNewsletter, type MemberNewsletterDeps } from './member';
 
@@ -210,26 +210,66 @@ describe('/api/members/newsletter', () => {
   });
 });
 
-describe('footer form double opt-in', () => {
-  it('a new address subscribes at once; an active one is already there', async () => {
+describe('web form double opt-in', () => {
+  it('a new address gets a confirmation email and NO row until it clicks', async () => {
     const s = memoryStore();
     const sent: string[] = [];
-    const send = async (e: string) => void sent.push(e);
-    expect(await footerSubscribe(s, 'New@x.com', send, T0)).toBe('created');
-    expect(s.rows[0]).toMatchObject({ email: 'new@x.com', basis: 'consent', source: 'signup-web' });
-    expect(await footerSubscribe(s, 'new@x.com', send, T0)).toBe('already');
+    expect(await footerSubscribe(s, 'New@x.com', async (e) => void sent.push(e))).toBe('confirm-sent');
+    expect(sent).toEqual(['new@x.com']);
+    expect(s.rows).toEqual([]);
+  });
+
+  it('an active address: nothing sent, nothing changed (the route answers the same)', async () => {
+    const s = memoryStore();
+    await subscribe(s, 'on@x.com', 'soft-opt-in', 'checkout', T0);
+    const sent: string[] = [];
+    expect(await footerSubscribe(s, 'On@x.com', async (e) => void sent.push(e))).toBe('already');
+    expect(sent).toEqual([]);
+    expect(s.rows[0]).toMatchObject({ status: 'active', basis: 'soft-opt-in', source: 'checkout' });
+  });
+
+  it('a bad address: nothing sent', async () => {
+    const sent: string[] = [];
+    expect(await footerSubscribe(memoryStore(), 'nope', async (e) => void sent.push(e))).toBe('bad-email');
     expect(sent).toEqual([]);
   });
 
   it('an address that unsubscribed gets a confirmation email and stays unsubscribed until it clicks', async () => {
     const s = memoryStore([unsubscribed('jo@example.com')]);
     const sent: string[] = [];
-    expect(await footerSubscribe(s, 'Jo@Example.com', async (e) => void sent.push(e), T1)).toBe('confirm-sent');
+    expect(await footerSubscribe(s, 'Jo@Example.com', async (e) => void sent.push(e))).toBe('confirm-sent');
     expect(sent).toEqual(['jo@example.com']);
     expect(s.rows[0].status).toBe('unsubscribed');
-    // The link: consent, source footer-confirmed.
-    expect(await subscribe(s, 'jo@example.com', 'consent', 'footer-confirmed', T1)).toBe('resubscribed');
-    expect(s.rows[0]).toMatchObject({ status: 'active', basis: 'consent', source: 'footer-confirmed' });
+    expect(await confirmSubscription(s, 'jo@example.com', 'signup-web', T1.getTime(), T1)).toBe('resubscribed');
+    expect(s.rows[0]).toMatchObject({ status: 'active', basis: 'consent', source: 'signup-web' });
+  });
+
+  it('confirming a new address creates it active with consent; clicking again is a no-op', async () => {
+    const s = memoryStore();
+    expect(await confirmSubscription(s, 'New@X.com', 'signup-web', T0.getTime(), T1)).toBe('created');
+    expect(s.rows).toHaveLength(1);
+    expect(s.rows[0]).toMatchObject({ email: 'new@x.com', status: 'active', basis: 'consent', source: 'signup-web', consented_at: T1 });
+    const token = s.rows[0].token;
+    expect(await confirmSubscription(s, 'new@x.com', 'signup-web', T0.getTime(), T1)).toBe('already');
+    expect(s.rows).toHaveLength(1);
+    expect(s.rows[0].token).toBe(token);
+  });
+
+  it('a parallel create that loses the race is "already", so only one welcome email goes', async () => {
+    const s = memoryStore();
+    const [a, b] = await Promise.all([
+      confirmSubscription(s, 'race@x.com', 'signup-web', T0.getTime(), T1),
+      confirmSubscription(s, 'race@x.com', 'signup-web', T0.getTime(), T1),
+    ]);
+    expect([a, b].sort()).toEqual(['already', 'created']);
+    expect(s.rows).toHaveLength(1);
+  });
+
+  it('an old link never undoes an unsubscribe made after it was sent', async () => {
+    const s = memoryStore([unsubscribed('jo@example.com')]); // unsubscribed at T0
+    const issuedBefore = T0.getTime() - 1000;
+    expect(await confirmSubscription(s, 'jo@example.com', 'signup-web', issuedBefore, T1)).toBe('unsubscribed-since');
+    expect(s.rows[0].status).toBe('unsubscribed');
   });
 
   it('confirmation tokens: right email and unexpired only', () => {
@@ -240,5 +280,14 @@ describe('footer form double opt-in', () => {
     expect(checkConfirmToken('jo@example.com', t, 'other', now)).toBe(false);
     expect(checkConfirmToken('jo@example.com', t, 'sekret', now + 2000)).toBe(false);
     expect(checkConfirmToken('jo@example.com', 'junk', 'sekret', now)).toBe(false);
+  });
+
+  it('a token with a source only checks with that source; issue time is expiry less the TTL', () => {
+    const now = Date.UTC(2026, 11, 17);
+    const t = confirmToken('jo@example.com', 'sekret', now + CONFIRM_TTL_MS, 'signup-web');
+    expect(checkConfirmToken('jo@example.com', t, 'sekret', now, 'signup-web')).toBe(true);
+    expect(checkConfirmToken('jo@example.com', t, 'sekret', now, 'footer-confirmed')).toBe(false);
+    expect(checkConfirmToken('jo@example.com', t, 'sekret', now)).toBe(false);
+    expect(confirmIssuedAt(t)).toBe(now);
   });
 });

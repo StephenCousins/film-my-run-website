@@ -4,6 +4,7 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Mail } from 'lucide-react';
 import NewsletterCheckbox from '@/components/newsletter/NewsletterCheckbox';
+import { TURNSTILE_WAIT_MESSAGE, useTurnstile } from '@/components/bot-protection/useTurnstile';
 
 const MESSAGES: Record<string, string> = {
   wrong_code: "That code isn't right",
@@ -11,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   too_many_codes: 'Too many tries, wait a few minutes',
   email_unavailable: "We couldn't send the code just now, try again in a minute",
   bad_email: 'That email address does not look right',
+  bot_check: "Please complete the check that you're not a bot, then try again.",
+  bot_check_unavailable: "We couldn't check you're not a bot just now. Please try again in a minute.",
 };
 
 /**
@@ -27,6 +30,8 @@ export default function CodeSignIn({ callbackUrl = '/', registered }: { callback
   const [error, setError] = useState<string | null>(null);
   // Unticked: signing in is not a reason to be emailed (PECR consent).
   const [newsletter, setNewsletter] = useState(false);
+  // Only the code request is checked: it is what sends an email. Verify needs the emailed code.
+  const turnstile = useTurnstile('login-code');
 
   const post = async (path: string, body: unknown) => {
     const res = await fetch(`/api/app/v1/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -35,10 +40,18 @@ export default function CodeSignIn({ callbackUrl = '/', registered }: { callback
     return data;
   };
 
+  /** POST auth/code with a fresh Turnstile token (source 'web' marks a browser caller; see bot-protection guard). */
+  const requestCode = async (to: string) => {
+    const turnstileToken = await turnstile.getToken();
+    if (turnstile.enabled && !turnstileToken) throw new Error(TURNSTILE_WAIT_MESSAGE);
+    try { await post('code', { email: to, source: 'web', turnstileToken }); }
+    finally { turnstile.reset(); }
+  };
+
   const sendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError(null);
-    try { await post('code', { email }); setStep('code'); setCode(''); }
+    try { await requestCode(email); setStep('code'); setCode(''); }
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   };
@@ -47,7 +60,8 @@ export default function CodeSignIn({ callbackUrl = '/', registered }: { callback
   useEffect(() => {
     if (!registered || sentForRegister.current) return;
     sentForRegister.current = true;
-    post('code', { email: registered.email }).catch((err) => setError((err as Error).message));
+    requestCode(registered.email).catch((err) => setError((err as Error).message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the just-registered account
   }, [registered]);
 
   const verify = async (e: React.FormEvent) => {
@@ -65,7 +79,15 @@ export default function CodeSignIn({ callbackUrl = '/', registered }: { callback
   const input = 'w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-surface-secondary text-foreground focus:outline-none focus:ring-2 focus:ring-brand';
   const button = 'w-full py-3 rounded-lg bg-brand text-black font-semibold hover:bg-orange-400 transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2';
 
-  if (step === 'email') {
+  // The widget sits outside both steps so it survives the switch ("Send a new code" needs it too).
+  return (
+    <div>
+      {step === 'email' ? renderEmailStep() : renderCodeStep()}
+      {turnstile.widget}
+    </div>
+  );
+
+  function renderEmailStep() {
     return (
       <form onSubmit={sendCode} className="space-y-3">
         <div className="relative">
@@ -83,19 +105,21 @@ export default function CodeSignIn({ callbackUrl = '/', registered }: { callback
     );
   }
 
-  return (
-    <form onSubmit={verify} className="space-y-3">
-      <p className="text-sm text-secondary">We sent a six-digit code to <span className="text-foreground">{email}</span>.</p>
-      <input inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" className="w-full px-4 py-3 rounded-lg border border-border bg-surface-secondary text-foreground font-mono text-2xl tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-brand" aria-label="Six-digit code" />
-      <button type="submit" disabled={busy || code.length !== 6} className={button}>
-        {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-        Sign in
-      </button>
-      <div className="flex justify-between text-sm">
-        <button type="button" onClick={() => { setStep('email'); setError(null); }} className="text-muted hover:text-foreground">Change email</button>
-        <button type="button" onClick={(e) => sendCode(e as unknown as React.FormEvent)} disabled={busy} className="text-brand hover:underline">Send a new code</button>
-      </div>
-      {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
-    </form>
-  );
+  function renderCodeStep() {
+    return (
+      <form onSubmit={verify} className="space-y-3">
+        <p className="text-sm text-secondary">We sent a six-digit code to <span className="text-foreground">{email}</span>.</p>
+        <input inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" className="w-full px-4 py-3 rounded-lg border border-border bg-surface-secondary text-foreground font-mono text-2xl tracking-[0.4em] text-center focus:outline-none focus:ring-2 focus:ring-brand" aria-label="Six-digit code" />
+        <button type="submit" disabled={busy || code.length !== 6} className={button}>
+          {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+          Sign in
+        </button>
+        <div className="flex justify-between text-sm">
+          <button type="button" onClick={() => { setStep('email'); setError(null); }} className="text-muted hover:text-foreground">Change email</button>
+          <button type="button" onClick={(e) => sendCode(e as unknown as React.FormEvent)} disabled={busy} className="text-brand hover:underline">Send a new code</button>
+        </div>
+        {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
+      </form>
+    );
+  }
 }

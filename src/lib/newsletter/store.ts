@@ -14,10 +14,11 @@ export const liveNewsletterStore: NewsletterStore = {
   create: async (row) => {
     try {
       await prisma.newsletter_subscribers.create({ data: { ...row, subscribed_at: row.consented_at ?? new Date() } });
+      return true;
     } catch (e) {
       // Two requests for the same new address at once (a webhook retry, a double-click): the
       // other one created it, which is the outcome we wanted.
-      if (isDuplicate(e)) return;
+      if (isDuplicate(e)) return false;
       throw e;
     }
   },

@@ -2,6 +2,8 @@
 
 import { useState, FormEvent } from 'react';
 import { cn } from '@/lib/utils';
+import Honeypot from '@/components/bot-protection/Honeypot';
+import { TURNSTILE_WAIT_MESSAGE, useTurnstile } from '@/components/bot-protection/useTurnstile';
 
 interface NewsletterFormProps {
   variant?: 'inline' | 'stacked';
@@ -21,6 +23,9 @@ export default function NewsletterForm({
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [companyWebsite, setCompanyWebsite] = useState('');
+  // Lazy: Cloudflare's script loads when someone starts typing, not on every page view.
+  const turnstile = useTurnstile('newsletter', { lazy: true });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,24 +40,33 @@ export default function NewsletterForm({
     setStatus('loading');
     setMessage('');
 
+    const turnstileToken = await turnstile.getToken();
+    if (turnstile.enabled && !turnstileToken) {
+      setStatus('error');
+      setMessage(TURNSTILE_WAIT_MESSAGE);
+      return;
+    }
+
     try {
       const res = await fetch('/api/newsletter/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmed }),
+        body: JSON.stringify({ email: trimmed, companyWebsite, turnstileToken }),
       });
+      turnstile.reset();
 
       const data = await res.json();
 
       if (res.ok) {
         setStatus('success');
-        setMessage(data.message || 'Subscribed!');
+        setMessage(data.message || 'Check your inbox to confirm your subscription.');
         setEmail('');
       } else {
         setStatus('error');
         setMessage(data.error || 'Something went wrong. Please try again.');
       }
     } catch {
+      turnstile.reset();
       setStatus('error');
       setMessage('Something went wrong. Please try again.');
     }
@@ -126,12 +140,16 @@ export default function NewsletterForm({
       <form
         onSubmit={handleSubmit}
         className={cn(
+          'relative',
           variant === 'inline' ? 'flex gap-2' : 'space-y-3'
         )}
       >
+        <Honeypot value={companyWebsite} onChange={setCompanyWebsite} />
         <input
           type="email"
           placeholder="your@email.com"
+          aria-label="Email address"
+          onFocus={turnstile.start}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -144,6 +162,7 @@ export default function NewsletterForm({
           {status === 'loading' ? 'Subscribing...' : 'Subscribe'}
         </button>
       </form>
+      {turnstile.widget}
       {status === 'error' && message && (
         <p
           className={cn(
