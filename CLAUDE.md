@@ -81,6 +81,7 @@ After adding a dependency, run `npm install` so `package-lock.json` is in sync b
 - `docs/llm.md`: LLM routing, models per job, costs, Jev decision model. Read before adding or changing an LLM call.
 - `docs/assistant.md`: the site chat assistant: knowledge pack (`npm run assistant:pack`), switches, cost cap, log.
 - `docs/app-api.md`: the iOS app's `/api/app/v1/*` endpoints.
+- `docs/bot-protection.md`: newsletter double opt-in, Turnstile (env vars, rollout, app vs browser), honeypot, rate limits.
 - `docs/news-race.md`: race previews and roundups (`news:race`, `news:race-photos`): schedule, skip reasons, `--notes`, own photos.
 - `docs/social-posts.md`: published news stories to Facebook + Instagram (`src/lib/social/`, `/admin/social`): photo
   rule, one post per UK day (a run posts only its newest eligible story; a quiet day is fine), on/off switch

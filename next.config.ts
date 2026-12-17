@@ -2,6 +2,10 @@ import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs';
 
 const nextConfig: NextConfig = {
+  // Turnstile's site key, baked into the build for browser AND server, even when empty. Without this an
+  // unset NEXT_PUBLIC_ var stays a runtime lookup on the server, and a key set only at runtime would make
+  // the server demand tokens from pages built without the widget (docs/bot-protection.md).
+  env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '' },
   // Native module (runner quiz shirt PNGs): load from node_modules, don't bundle.
   serverExternalPackages: ['@resvg/resvg-js'],
   // Image optimization

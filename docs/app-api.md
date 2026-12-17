@@ -23,6 +23,8 @@ Routes the Film My Run iPhone app calls. Added 11 September 2026 (milestone M5-W
 | GET | `/api/app/v1/orders` | new | 60 | none |
 | GET | `/api/app/v1/orders/{id}` | new | 60 | none |
 
+Bot protection (17 Dec 2026, `docs/bot-protection.md`): `auth/code` and `newsletter` ask BROWSER callers (an `Origin` or `Sec-Fetch-*` header, or `source: "web"`) for a Cloudflare Turnstile token; the app sends none of those and is not asked. `newsletter` is double opt-in: it answers `{ ok: true, message }` with "Check your inbox to confirm..." and only adds the address once its owner clicks the emailed link.
+
 Over the limit: `429` with `Retry-After` seconds and `{ ok: false, error: "Too many requests" }`. Every response carries `X-FMR-API: v1`. The limiter is in-memory per instance (`src/lib/app-api/rate-limit.ts`), like `/api/track`.
 
 ## Response shapes

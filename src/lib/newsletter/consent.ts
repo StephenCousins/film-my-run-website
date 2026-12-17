@@ -25,7 +25,8 @@ export interface Subscriber {
 export interface NewsletterStore {
   find: (email: string) => Promise<Subscriber | null>;
   findByToken: (token: string) => Promise<Subscriber | null>;
-  create: (row: Subscriber) => Promise<void>;
+  /** `false` when the row already existed (a parallel request created it first). */
+  create: (row: Subscriber) => Promise<boolean | void>;
   update: (email: string, patch: Partial<Subscriber>) => Promise<void>;
 }
 
@@ -39,8 +40,9 @@ export async function subscribe(store: NewsletterStore, rawEmail: string, basis:
   if (!looksLikeEmail(email)) return 'bad-email';
   const existing = await store.find(email);
   if (!existing) {
-    await store.create({ email, status: 'active', token: crypto.randomUUID(), basis, source, consented_at: now, unsubscribed_at: null });
-    return 'created';
+    const inserted = await store.create({ email, status: 'active', token: crypto.randomUUID(), basis, source, consented_at: now, unsubscribed_at: null });
+    // Two confirm clicks at once: only the one that inserted is 'created' (and sends the welcome).
+    return inserted === false ? 'already' : 'created';
   }
   if (existing.status === 'active') {
     // Already on the list. Consent is the stronger record, so it replaces a soft opt-in.
@@ -81,7 +83,11 @@ export function memoryStore(rows: Subscriber[] = []): NewsletterStore & { rows: 
     rows,
     find: async (email) => rows.find((r) => r.email === email) ?? null,
     findByToken: async (token) => rows.find((r) => r.token === token) ?? null,
-    create: async (row) => void rows.push({ ...row }),
+    create: async (row) => {
+      if (rows.some((r) => r.email === row.email)) return false; // the unique index
+      rows.push({ ...row });
+      return true;
+    },
     update: async (email, patch) => {
       const r = rows.find((x) => x.email === email);
       if (r) Object.assign(r, patch);
@@ -108,38 +114,69 @@ export async function subscribeAfterPayment(
 }
 
 /**
- * The footer form. A new address subscribes at once (consent). An address that unsubscribed is
- * only brought back after it confirms by email (double opt-in): anyone can type anyone's address
- * into a form, and an unsubscribe must not be undone by someone else.
+ * Every public web form (footer/blog/news/runners form, the register box, the app's pop-up).
+ * Anyone can type anyone's address into a form, so nothing is written and nothing but a
+ * confirmation email is sent until the address's owner clicks the link (double opt-in): a new
+ * address, and one that unsubscribed, both get the email; an active one gets nothing. The caller
+ * answers the same either way, so the form can't be used to find out who is subscribed.
  */
 export async function footerSubscribe(
   store: NewsletterStore,
   rawEmail: string,
-  sendConfirm: (email: string) => Promise<unknown>,
-  now = new Date()
-): Promise<SubscribeResult | 'confirm-sent'> {
+  sendConfirm: (email: string) => Promise<unknown>
+): Promise<'confirm-sent' | 'already' | 'bad-email'> {
   const email = normalise(rawEmail);
   if (!looksLikeEmail(email)) return 'bad-email';
   const existing = await store.find(email);
-  if (existing?.status === 'unsubscribed') {
-    await sendConfirm(email);
-    return 'confirm-sent';
-  }
-  return subscribe(store, email, 'consent', 'signup-web', now);
+  if (existing?.status === 'active') return 'already';
+  await sendConfirm(email);
+  return 'confirm-sent';
 }
 
-/** A signed, expiring confirmation link for footerSubscribe (no table needed). */
-export function confirmToken(email: string, secret: string, expires: number): string {
-  const sig = crypto.createHmac('sha256', secret).update(`${normalise(email)}|${expires}`).digest('base64url');
+/** How long a confirmation link works. */
+export const CONFIRM_TTL_MS = 7 * 24 * 3600 * 1000;
+
+/** The sources a confirmation link may carry (`s=`). Links sent before 17 Dec 2026 carry none: 'footer-confirmed'. */
+export const CONFIRM_SOURCES: readonly Source[] = ['signup-web', 'footer-confirmed'];
+
+const signed = (email: string, expires: number, source?: Source) =>
+  source ? `${normalise(email)}|${expires}|${source}` : `${normalise(email)}|${expires}`;
+
+/** A signed, expiring confirmation link token (no table needed). The source, when given, is signed too. */
+export function confirmToken(email: string, secret: string, expires: number, source?: Source): string {
+  const sig = crypto.createHmac('sha256', secret).update(signed(email, expires, source)).digest('base64url');
   return `${expires}.${sig}`;
 }
 
-export function checkConfirmToken(email: string, token: string, secret: string, now = Date.now()): boolean {
+export function checkConfirmToken(email: string, token: string, secret: string, now = Date.now(), source?: Source): boolean {
   const [exp, sig] = token.split('.');
   const expires = Number(exp);
   if (!Number.isFinite(expires) || expires < now || !sig) return false;
-  const want = confirmToken(email, secret, expires).split('.')[1];
+  const want = confirmToken(email, secret, expires, source).split('.')[1];
   const a = Buffer.from(sig);
   const b = Buffer.from(want);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/** When the link in a token was sent (its expiry less the lifetime). */
+export const confirmIssuedAt = (token: string) => Number(token.split('.')[0]) - CONFIRM_TTL_MS;
+
+/**
+ * The confirmation link, clicked. Subscribes with consent (idempotent: an active address stays as it
+ * is and is reported 'already'), except when the address unsubscribed AFTER the link was sent: an
+ * old link must not undo a later unsubscribe.
+ */
+export async function confirmSubscription(
+  store: NewsletterStore,
+  rawEmail: string,
+  source: Source,
+  issuedAt: number,
+  now = new Date()
+): Promise<SubscribeResult | 'unsubscribed-since'> {
+  const email = normalise(rawEmail);
+  const existing = await store.find(email);
+  if (existing?.status === 'unsubscribed' && existing.unsubscribed_at && existing.unsubscribed_at.getTime() > issuedAt) {
+    return 'unsubscribed-since';
+  }
+  return subscribe(store, email, 'consent', source, now);
 }
