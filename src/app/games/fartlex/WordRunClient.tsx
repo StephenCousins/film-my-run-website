@@ -34,7 +34,7 @@ function save(s: Saved) {
 function playerId(): string | undefined {
   try {
     let id = localStorage.getItem('fartlex-player');
-    if (!id) localStorage.setItem('fartlex-player', (id = crypto.randomUUID()));
+    if (!id) localStorage.setItem('fartlex-player', (id = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`));
     return id;
   } catch {
     return undefined;

@@ -13,6 +13,9 @@ import { MessageCircle, Send, X } from 'lucide-react';
  * for TEASE.quietDays. It hides itself after TEASE.showMs. The wording fits the page they're on.
  */
 
+/** crypto.randomUUID only exists on HTTPS (secure contexts); some crawlers and old browsers lack it. */
+const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 interface Message {
   role: 'user' | 'assistant';
   content: string;
@@ -80,9 +83,9 @@ export default function SiteAssistant({ isPublic }: { isPublic: boolean }) {
       if (localStorage.getItem(STORE) === '1') setVisible(true);
       const saved = JSON.parse(sessionStorage.getItem(STORE) ?? 'null');
       if (saved?.messages?.length) setMessages(saved.messages);
-      setSessionId(saved?.sessionId ?? crypto.randomUUID());
+      setSessionId(saved?.sessionId ?? newId());
     } catch {
-      setSessionId(crypto.randomUUID());
+      setSessionId(newId());
     }
   }, []);
 
