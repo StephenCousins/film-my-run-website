@@ -154,7 +154,8 @@ export default function CustomCursor() {
 
     // Element hover detection
     const handleElementHover = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
+      const target = e.target;
+      if (!(target instanceof Element)) return; // crawlers fire events on the document itself
 
       // Check for data-cursor attribute first
       const cursorType = target.closest('[data-cursor]')?.getAttribute('data-cursor');

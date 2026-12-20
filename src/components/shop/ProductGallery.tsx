@@ -12,7 +12,7 @@ export default function ProductGallery({ images, current: src, onSelect, name }:
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
       const next = images[(index + (e.key === 'ArrowRight' ? 1 : -1) + images.length) % images.length];
       if (next) onSelect(next);
     };
