@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BuyButtons from '@/components/books/BuyButtons';
-import { books, bookBySlug } from '@/lib/books';
+import BookJsonLd from '@/components/books/BookJsonLd';
+import { books, bookBySlug, bookMetadata } from '@/lib/books';
 
 // Page for any book without its own hand-made page (/book and /book/first-youve-got-to-finish have their own).
 export const dynamicParams = false;
@@ -17,12 +18,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const book = bookBySlug((await params).slug);
-  if (!book) return {};
-  return {
-    title: `${book.title}: ${book.subtitle}`,
-    alternates: { canonical: `https://filmmyrun.com${book.path}` },
-    description: `${book.blurb.slice(0, 150)}… By Stephen Cousins, on Amazon.`,
-  };
+  return book ? bookMetadata(book) : {};
 }
 
 export default async function BookPage({ params }: Props) {
@@ -30,6 +26,7 @@ export default async function BookPage({ params }: Props) {
   if (!book) notFound();
   return (
     <div className="min-h-screen bg-background">
+      <BookJsonLd book={book} />
       <Header />
       <main className="pt-20 lg:pt-24">
         <section className="relative border-b border-border overflow-hidden bg-gradient-to-b from-zinc-900 to-[rgb(var(--color-background))]">
@@ -46,6 +43,17 @@ export default async function BookPage({ params }: Props) {
             </div>
           </div>
         </section>
+        {book.inside && (
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-14 lg:pt-16">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-6">What&apos;s inside</h2>
+            <ul className="space-y-3 text-secondary leading-relaxed max-w-3xl list-disc pl-5">
+              {book.inside.points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+            {book.inside.note && <p className="text-secondary mt-6 max-w-3xl">{book.inside.note}</p>}
+          </section>
+        )}
         <section className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
           <Link href="/books" className="text-orange-400 font-semibold hover:underline">All of Stephen&apos;s books</Link>
         </section>

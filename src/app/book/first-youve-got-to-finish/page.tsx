@@ -4,23 +4,20 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BuyButtons from '@/components/books/BuyButtons';
-import { bookBySlug } from '@/lib/books';
+import BookJsonLd from '@/components/books/BookJsonLd';
+import { bookBySlug, bookMetadata } from '@/lib/books';
 
 const R2 = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book';
 const FILM = 'https://youtu.be/vcyl6WWKskg';
 
-export const metadata: Metadata = {
-  title: "First, You've Got to Finish: Tom Evans and UTMB",
-  alternates: { canonical: 'https://filmmyrun.com/book/first-youve-got-to-finish' },
-  description:
-    'One night, one hundred miles and the British runner who finally won UTMB. Stephen Cousins on Tom Evans at UTMB 2025. Paperback, hardcover and Kindle on Amazon.',
-};
-
 const book = bookBySlug('first-youve-got-to-finish')!;
+
+export const metadata: Metadata = bookMetadata(book);
 
 export default function TomEvansBookPage() {
   return (
     <div className="min-h-screen bg-background">
+      <BookJsonLd book={book} />
       <Header />
       <main className="pt-20 lg:pt-24">
         <section className="relative border-b border-border overflow-hidden">

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db';
 import { getAllParkruns, getVenueCoordinates, getMetadata, formatTime } from '@/lib/parkrun-db';
 import { APP_STORE_URL, type NewsletterPayload, type NewsletterPromo } from '@/lib/newsletter-template';
 import { shopItems, type ShopItem } from '@/lib/shop';
-import { books, type Book } from '@/lib/books';
+import { books, absoluteCover, type Book } from '@/lib/books';
 import { CLUB_MONTHLY_PENCE } from '@/lib/club/subscription';
 import { FILM_MY_RUN_CHANNEL_ID } from '@/lib/youtube-stats';
 import { NEWS_PAGE_OURS_ONLY } from '@/lib/news/present';
@@ -114,7 +114,7 @@ export function promoForWeek(week: number, baseUrl: string, items: ShopItem[] = 
 export function bookForWeek(week: number, baseUrl: string, list: Book[] = books): NonNullable<NewsletterPayload['bookOfTheWeek']> | undefined {
   const b = list[week % list.length];
   if (!b) return undefined;
-  return { title: b.title, url: `${baseUrl}${b.path}`, description: b.blurb, imageUrl: b.cover };
+  return { title: b.title, url: `${baseUrl}${b.path}`, description: b.blurb, imageUrl: absoluteCover(b) };
 }
 
 function extractYouTubeId(url: string): string | null {
