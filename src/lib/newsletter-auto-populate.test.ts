@@ -87,7 +87,7 @@ describe('autoPopulateNewsletter (whole draft)', () => {
   });
 
   it('book of the week works through every book before repeating', () => {
-    const urls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((w) => bookForWeek(1000 + w, BASE)!.url);
+    const urls = Array.from({ length: 20 }, (_, w) => bookForWeek(1000 + w, BASE)!.url); // two rounds of up to 10 books
     const n = new Set(urls).size;
     expect(urls.slice(0, n)).toEqual(urls.slice(n, 2 * n));
     expect(bookForWeek(0, BASE, [])).toBeUndefined();
