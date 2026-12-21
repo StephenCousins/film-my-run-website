@@ -43,7 +43,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Initialize theme from localStorage or system preference
   useEffect(() => {
-    const stored = localStorage.getItem('theme') as Theme | null;
+    let stored: Theme | null = null;
+    try {
+      stored = localStorage.getItem('theme') as Theme | null;
+    } catch {
+      stored = null; // storage blocked: stay on the system theme
+    }
     const initialTheme = stored || 'system';
     setThemeState(initialTheme);
     const resolved = resolveTheme(initialTheme);
@@ -72,7 +77,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Update theme
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
-    localStorage.setItem('theme', newTheme);
+    try {
+      localStorage.setItem('theme', newTheme);
+    } catch {
+      // storage blocked: the choice still applies for this page
+    }
     const resolved = resolveTheme(newTheme);
     setResolvedTheme(resolved);
     applyTheme(resolved);
