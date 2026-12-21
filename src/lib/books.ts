@@ -164,17 +164,17 @@ export const books: Book[] = [
     subtitle: 'What Are We Like?',
     cover: `${COVERS}/runners-what-are-we-like-v2.jpg`,
     blurb:
-      "A spotter's guide to thirty species of runner, from the Snot Rocketeer to the Watch Pauser and the 'Never Again' Liar, each with a full-page illustrated plate. Tick Seen One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
+      "Thirty runners to collect, each on a bright trading card with a full-colour cartoon, stats out of ten for Speed, Smugness, Nerve and Pong, where to find them and the thing they always say. From the Tree Hugger to Pasta La Vista and the Moving Time Merchant to Never Again (Again). Tick Got One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
     formats: [
       { format: 'Paperback', asin: 'B0HT9SVM35', price: '£7.99', isbn: '9798146972671' },
       { format: 'Kindle', asin: 'B0HC4LHXFL', price: '£2.99' },
     ],
     genre: 'Running humour',
     seo: {
-      // Title unchanged; Stephen may redesign this book, so only the cut-off description is fixed (21 Dec 2026).
+      // Blurb follows the 7 Dec collect-them-all rebrand (KDP description).
       title: 'Runners: What Are We Like?',
       description:
-        "A spotter's guide to thirty kinds of runner, each with a full-colour cartoon. A funny stocking filler by Stephen Cousins. Paperback and Kindle.",
+        'Thirty runners to collect, each on a trading card with a full-colour cartoon. A funny stocking filler by Stephen Cousins. Paperback and Kindle.',
     },
   },
   {
