@@ -2,17 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { track } from '@/lib/track';
-
-function getSessionId(): string {
-  if (typeof window === 'undefined') return '';
-  let id = sessionStorage.getItem('fmr_sid');
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem('fmr_sid', id);
-  }
-  return id;
-}
+import { getSessionId, track } from '@/lib/track';
 
 export default function Analytics() {
   const pathname = usePathname();
@@ -25,7 +15,7 @@ export default function Analytics() {
       return;
     }
 
-    const sessionId = getSessionId();
+    const sessionId = getSessionId() ?? '';
     pageViewIdRef.current = null;
     startTimeRef.current = Date.now();
 
