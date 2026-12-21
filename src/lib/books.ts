@@ -21,6 +21,46 @@ const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers'
 
 export const books: Book[] = [
   {
+    slug: 'legends-of-ultra-running',
+    path: '/book/legends-of-ultra-running',
+    title: 'Legends of Ultra Running',
+    subtitle: 'Fifty runners who went further, from the Victorian six-day races to UTMB',
+    cover: `${COVERS}/legends-of-ultra-running.jpg`,
+    blurb:
+      'Fifty of the greatest ultra runners in history, from Weston and Rowell to Kouros, Trason, Jornet, Dauwalter and Tom Evans, each told through the one race or run that made them. A hundred and fifty years of people who looked at a long way and decided to run it.',
+    formats: [
+      { format: 'Paperback', asin: 'B0HWZJF2CX', price: '£12.99' },
+      { format: 'Hardcover', asin: 'B0HWRBKDBK', price: '£16.99' },
+      { format: 'Kindle', asin: 'B0HWZDP2ZH', price: '£5.99' },
+    ],
+  },
+  {
+    slug: 'how-i-ran-a-sub-3-marathon',
+    path: '/book/how-i-ran-a-sub-3-marathon',
+    title: 'How I Ran a Sub-3 Marathon',
+    subtitle: 'Every Session of My Paris Training Block, at 53',
+    cover: `${COVERS}/how-i-ran-a-sub-3-marathon.jpg`,
+    blurb:
+      "Eleven Paris Marathons, and the thirteen weeks that finally took me to 2:55:42 at 53. I'm not a coach and I'm not especially talented. This is every session of that block, straight from Strava, and what went right for once.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HW5FXX5V', price: '£8.99' },
+      { format: 'Kindle', asin: 'B0HW4LD4WB', price: '£4.99' },
+    ],
+  },
+  {
+    slug: 'running-trivia',
+    path: '/book/running-trivia',
+    title: 'Running Trivia',
+    subtitle: '500 Questions for Runners, from parkrun to the Olympics',
+    cover: `${COVERS}/running-trivia.jpg`,
+    blurb:
+      'Five hundred questions for runners, in 25 themed rounds of 20: from parkrun and the London Marathon to Bob Graham Rounds, carbon plates and the first sub-two-hour marathon. Answers included, every one checked. One for the club Christmas quiz.',
+    formats: [
+      { format: 'Paperback', asin: 'B0HVY8LCK6', price: '£7.99' },
+      { format: 'Kindle', asin: 'B0HTT5W7LD', price: '£2.99' },
+    ],
+  },
+  {
     slug: 'runners-word-search',
     path: '/book/runners-word-search',
     title: "Runners' Word Search",
@@ -35,7 +75,7 @@ export const books: Book[] = [
     path: '/book/parkrun-controversies',
     title: 'parkrun Controversies',
     subtitle: "It's not a race. Apparently.",
-    cover: `${COVERS}/parkrun-controversies.jpg`,
+    cover: `${COVERS}/parkrun-controversies-v2.jpg`,
     blurb:
       "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
     formats: [
@@ -49,7 +89,7 @@ export const books: Book[] = [
     path: '/book/runners-what-are-we-like',
     title: 'Runners',
     subtitle: 'What Are We Like?',
-    cover: `${COVERS}/runners-what-are-we-like.jpg`,
+    cover: `${COVERS}/runners-what-are-we-like-v2.jpg`,
     blurb:
       "A spotter's guide to thirty species of runner, from the Snot Rocketeer to the Watch Pauser and the 'Never Again' Liar, each with a full-page illustrated plate. Tick Seen One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
     formats: [
