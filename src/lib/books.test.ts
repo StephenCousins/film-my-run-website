@@ -90,7 +90,7 @@ describe('books', () => {
       else expect(existsSync(path.join(process.cwd(), 'public', b.cover)), b.cover).toBe(true);
       expect(absoluteCover(b)).toMatch(/^https:\/\//);
     }
-    expect(absoluteCover(bookBySlug('running-trivia')!)).toBe('https://filmmyrun.com/images/books/running-trivia.jpg');
+    expect(absoluteCover({ ...bookBySlug('running-trivia')!, cover: '/images/x.jpg' })).toBe('https://filmmyrun.com/images/x.jpg');
   });
 
   it('tags UK Amazon links only', () => {

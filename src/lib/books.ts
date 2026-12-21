@@ -16,7 +16,7 @@ export interface Book {
   path: string; // the book's page on this site
   title: string;
   subtitle: string;
-  // Full R2 URL, or a path under public/ (e.g. /images/books/<slug>.jpg) for covers not on R2 yet.
+  // Full R2 URL (a path under public/ also works).
   // Use absoluteCover() anywhere that leaves this site (OG, JSON-LD, the app, the newsletter).
   cover: string;
   blurb: string; // one paragraph for cards and the generic book page
@@ -28,8 +28,6 @@ export interface Book {
 }
 
 const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers';
-// Covers for the December 2026 books are committed under public/ until they are uploaded to R2.
-const LOCAL_COVERS = '/images/books';
 
 // Newest first.
 export const books: Book[] = [
@@ -38,7 +36,7 @@ export const books: Book[] = [
     path: '/book/legends-of-ultra-running',
     title: 'Legends of Ultra Running',
     subtitle: 'Fifty runners who went further, from the Victorian six-day races to UTMB',
-    cover: `${LOCAL_COVERS}/legends-of-ultra-running.jpg`,
+    cover: `${COVERS}/legends-of-ultra-running.jpg`,
     blurb:
       'Fifty of the greatest ultra runners in history, from the six-day races that packed the halls of London and New York in the 1870s to the mountains of Chamonix, each told through the one race, record or run that made them. Every chapter is a story you can read on its own, and every one ends with one thing you can steal for your own running.',
     formats: [
@@ -70,7 +68,7 @@ export const books: Book[] = [
     path: '/book/how-i-ran-a-sub-3-marathon',
     title: 'How I Ran a Sub-3 Marathon',
     subtitle: 'Every Session of My Paris Training Block, at 53',
-    cover: `${LOCAL_COVERS}/how-i-ran-a-sub-3-marathon.jpg`,
+    cover: `${COVERS}/how-i-ran-a-sub-3-marathon.jpg`,
     blurb:
       "My first marathon was Paris in 2012, in 3:43:25. My eleventh Paris, in April 2023, was 2:55:42. I was 53. This is the last thirteen weeks of those eleven years, when everything went right for once: every run of the block, week by week, straight from Strava, and a plan you can make your own.",
     formats: [
@@ -101,7 +99,7 @@ export const books: Book[] = [
     path: '/book/running-trivia',
     title: 'Running Trivia',
     subtitle: '500 Questions for Runners, from parkrun to the Olympics',
-    cover: `${LOCAL_COVERS}/running-trivia.jpg`,
+    cover: `${COVERS}/running-trivia.jpg`,
     blurb:
       'Think you know running? Five hundred questions to settle it. 25 themed rounds of 20 questions, from parkrun and the London Marathon to Bob Graham Rounds, carbon plates, the first sub-two-hour marathon and the history of the mile. Perfect for club quiz nights, long car journeys, rest days and the runner who thinks they know it all.',
     formats: [
@@ -144,7 +142,7 @@ export const books: Book[] = [
     path: '/book/parkrun-controversies',
     title: 'parkrun Controversies',
     subtitle: "It's not a race. Apparently.",
-    cover: `${COVERS}/parkrun-controversies.jpg`,
+    cover: `${COVERS}/parkrun-controversies-v2.jpg`,
     blurb:
       "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
     formats: [
@@ -164,7 +162,7 @@ export const books: Book[] = [
     path: '/book/runners-what-are-we-like',
     title: 'Runners',
     subtitle: 'What Are We Like?',
-    cover: `${COVERS}/runners-what-are-we-like.jpg`,
+    cover: `${COVERS}/runners-what-are-we-like-v2.jpg`,
     blurb:
       "A spotter's guide to thirty species of runner, from the Snot Rocketeer to the Watch Pauser and the 'Never Again' Liar, each with a full-page illustrated plate. Tick Seen One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
     formats: [
