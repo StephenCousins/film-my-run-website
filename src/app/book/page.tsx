@@ -1,18 +1,15 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BuyButtons from '@/components/books/BuyButtons';
-import { bookBySlug } from '@/lib/books';
-
-export const metadata: Metadata = {
-  title: "It's Only 100 Miles: the book",
-  alternates: { canonical: 'https://filmmyrun.com/book' },
-  description:
-    "Stephen Cousins's mid-pack guide to ultramarathons, from your first 50K to 100 miles. Real times, real races, every mistake included. Paperback and Kindle on Amazon.",
-};
+import BookJsonLd from '@/components/books/BookJsonLd';
+import { bookBySlug, bookMetadata } from '@/lib/books';
 
 const book = bookBySlug('its-only-100-miles')!;
+
+export const metadata: Metadata = bookMetadata(book);
 
 const chapters: [string, string][] = [
   ['What counts as an ultra', 'Anything past 26.2 miles. Which is the least interesting thing about it.'],
@@ -35,6 +32,7 @@ const chapters: [string, string][] = [
 export default function BookPage() {
   return (
     <div className="min-h-screen bg-background">
+      <BookJsonLd book={book} />
       <Header />
       <main className="pt-20 lg:pt-24">
         <section className="relative border-b border-border overflow-hidden">
@@ -94,7 +92,7 @@ export default function BookPage() {
           </p>
         </section>
 
-        <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 lg:pb-20">
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-10">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-6">The chapters</h2>
           <ol className="grid sm:grid-cols-2 gap-4">
             {chapters.map(([title, sub], i) => (
@@ -105,6 +103,10 @@ export default function BookPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 lg:pb-20">
+          <Link href="/books" className="text-orange-400 font-semibold hover:underline">All of Stephen&apos;s books</Link>
         </section>
       </main>
       <Footer />

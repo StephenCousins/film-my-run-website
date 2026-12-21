@@ -2,16 +2,26 @@ import type { Metadata } from 'next';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BookCards from '@/components/books/BookCards';
+import { absoluteCover, books, booksItemListJsonLd, jsonLdHtml, SITE } from '@/lib/books';
+
+const TITLE = 'Running Books by Stephen Cousins';
+const DESCRIPTION =
+  'Running books by Stephen Cousins of Film My Run: ultramarathons, UTMB, parkrun, marathons, trivia and puzzles. Paperback, hardcover and Kindle on Amazon.';
+const PAGE_URL = `${SITE}/books`;
+const IMAGE = { url: absoluteCover(books[0]), width: 562, height: 900, alt: `Cover of ${books[0].title} by Stephen Cousins` };
 
 export const metadata: Metadata = {
-  title: 'Books by Stephen Cousins',
-  alternates: { canonical: 'https://filmmyrun.com/books' },
-  description: 'Running books by Stephen Cousins of Film My Run: ultramarathons, UTMB, parkrun, the runners we all know and word searches for rest days. Paperback, hardcover and Kindle on Amazon.',
+  title: TITLE,
+  alternates: { canonical: PAGE_URL },
+  description: DESCRIPTION,
+  openGraph: { type: 'website', url: PAGE_URL, title: TITLE, description: DESCRIPTION, siteName: 'Film My Run', locale: 'en_GB', images: [IMAGE] },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: [IMAGE.url] },
 };
 
 export default function BooksPage() {
   return (
     <div className="min-h-screen bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(booksItemListJsonLd()) }} />
       <Header />
       <main className="pt-20 lg:pt-24">
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 lg:py-20">
