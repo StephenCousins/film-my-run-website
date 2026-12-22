@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { checkIssue } from './checks';
+import { bookForWeek } from '@/lib/newsletter-auto-populate';
 
 const MONDAY = new Date('2026-11-16T12:00:00Z');
 const SAT = new Date('2026-11-14T00:00:00Z');
@@ -20,6 +21,13 @@ describe('checkIssue', () => {
         { now: MONDAY, lastParkrun: SAT },
       ),
     ).toEqual([]);
+  });
+
+  it('says when the book blurb has changed since the draft was made', () => {
+    const b = bookForWeek(0, 'https://filmmyrun.com')!;
+    const run = (description: string) => checkIssue({ subject: 's', bookOfTheWeek: { ...b, description } }, { now: MONDAY });
+    expect(run(b.description)).toEqual([]);
+    expect(run('An old blurb.').join()).toMatch(/isn't the one on the website/);
   });
 
   it('catches every mistake from recent issues', () => {

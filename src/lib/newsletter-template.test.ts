@@ -1,8 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { buildNewsletterHtml, withUtm } from './newsletter-template';
+import { bookBySlug } from './books';
 import { promoForWeek } from './newsletter-auto-populate';
 
 describe('newsletter template', () => {
+  it('shows the current cover, not the one saved in the draft (issue 57)', () => {
+    const covers = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers';
+    const html = (url: string, imageUrl: string) =>
+      buildNewsletterHtml({ subject: 's', bookOfTheWeek: { title: 'Runners', url, description: 'd', imageUrl } }, '#', 'https://filmmyrun.com');
+    const ours = 'https://filmmyrun.com/book/runners-what-are-we-like';
+    const current = bookBySlug('runners-what-are-we-like')!.cover;
+    expect(html(ours, `${covers}/runners-what-are-we-like.jpg`)).toContain(`src="${current}"`);
+    expect(html(ours, 'https://example.com/mine.jpg')).toContain('src="https://example.com/mine.jpg"');
+    expect(html('https://example.com/book', 'https://example.com/b.jpg')).toContain('src="https://example.com/b.jpg"');
+  });
+
   it('news headlines link to their own story, not the news page', () => {
     const html = buildNewsletterHtml(
       { subject: 's', news: [{ title: 'A', url: 'https://filmmyrun.com/news/a', source: 'FMR' }, { title: 'B', url: 'https://filmmyrun.com/news/b', source: 'FMR' }] },

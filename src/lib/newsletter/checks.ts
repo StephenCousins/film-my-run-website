@@ -2,6 +2,7 @@
  * Things that have gone wrong in real issues, checked before the draft is emailed and again before it is sent.
  * Warnings only: the draft still goes out to Stephen, with the list at the top.
  */
+import { bookByLink } from '@/lib/books';
 import type { NewsletterPayload } from '@/lib/newsletter-template';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -49,6 +50,11 @@ export function checkIssue(p: NewsletterPayload, ctx: { now: Date; lastParkrun?:
       const when = ctx.lastParkrun ? ctx.lastParkrun.toISOString().slice(0, 10) : 'not found';
       out.push(`There's a parkrun card, but your last parkrun was ${when}. Remove it if you didn't run this weekend.`);
     }
+  }
+
+  const book = p.bookOfTheWeek && bookByLink(p.bookOfTheWeek.url);
+  if (book && p.bookOfTheWeek!.description.trim() !== book.blurb.trim()) {
+    out.push(`The blurb for ${book.title} isn't the one on the website now. Fine if you changed it; if not, copy the new one from ${p.bookOfTheWeek!.url}`);
   }
 
   return out;

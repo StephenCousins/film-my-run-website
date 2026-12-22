@@ -1,3 +1,5 @@
+import { currentCover } from '@/lib/books';
+
 export interface NewsletterPayload {
   subject: string;
   intro?: string;
@@ -427,10 +429,11 @@ function renderArchives(item: NonNullable<NewsletterPayload['fromTheArchives']>)
 }
 
 function renderBook(b: NonNullable<NewsletterPayload['bookOfTheWeek']>): string {
-  const cover = b.imageUrl
+  const imageUrl = currentCover(b.url, b.imageUrl);
+  const cover = imageUrl
     ? `<td width="140" valign="top" class="mob-stack" style="padding-right:24px;padding-bottom:16px;">
         <a href="${b.url}" style="text-decoration:none;display:block;">
-          <img src="${b.imageUrl}" alt="${escapeHtml(b.title)}" width="140" style="display:block;width:100%;max-width:140px;height:auto;border:0;" />
+          <img src="${imageUrl}" alt="${escapeHtml(b.title)}" width="140" style="display:block;width:100%;max-width:140px;height:auto;border:0;" />
         </a>
       </td>`
     : '';

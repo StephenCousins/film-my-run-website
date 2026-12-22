@@ -233,6 +233,25 @@ export const absoluteCover = (b: Book) => (b.cover.startsWith('http') ? b.cover 
 
 const liveFormats = (b: Book) => b.formats.filter((f) => f.asin);
 
+/** The book a link points at (any host, query or trailing slash), or undefined for someone else's. */
+export function bookByLink(url: string): Book | undefined {
+  try {
+    const path = new URL(url, SITE).pathname.replace(/\/$/, '');
+    return books.find((b) => b.path === path);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The cover to show now. Newsletter drafts keep their own copy of the link, so a draft made before a new cover
+ * went up would show the old one (issue 57). A picture from anywhere but our covers folder was chosen by hand: kept.
+ */
+export function currentCover(url: string, saved?: string): string | undefined {
+  const b = bookByLink(url);
+  return b && saved?.startsWith(COVERS) ? absoluteCover(b) : saved;
+}
+
 /** Every cover is 562x900. */
 const COVER_SIZE = { width: 562, height: 900 };
 
