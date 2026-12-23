@@ -110,8 +110,8 @@ Daily race quiz, the same five on the website and in the app. Logic in `src/lib/
 Garmin Connect Developer Program, Starter tier (accepted 29 Nov 2026; Activity + Training APIs). OAuth 2.0 with
 PKCE. Logic in `src/lib/garmin/oauth.ts`. The link is a row in `accounts` (provider `garmin`, `provider_account_id` =
 Garmin's user id, tokens in `access_token` / `refresh_token` / `expires_at`), so it cascades on account deletion.
-Promises that bind this code: the Garmin section of `/privacy` (data never sold, advertised or sent to AI; deleted
-on disconnect or account deletion).
+Promises that bind this code: the Garmin section of `/privacy` and `/garmin/privacy` (data never sold, rented or
+used for advertising; app runs deleted on disconnect or account deletion; app-only Garmin data not used for AI coaching).
 
 - **`GET /api/app/v1/garmin`** (bearer) → `{ ok, available, connected }`. `available` is false until the keys are set.
 - **`POST /api/app/v1/garmin`** (bearer) → `{ ok, url }`. The app opens `url` in `ASWebAuthenticationSession` with
@@ -140,6 +140,32 @@ Env (Railway): `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`, optional `GARMIN_REDI
   fastSecPerKm?, slowSecPerKm? }` or `{ repeat, steps: [...] }` (checked with zod in `src/lib/garmin/workouts.ts`).
   `replaceWorkoutId` (the id a previous send returned) is deleted first, so a resend never leaves two. Errors:
   `400 bad_workout`, `409 garmin_not_connected`, `502 garmin_failed`, `503 garmin_unavailable`.
+
+## Garmin Connect for Coach (web flow, 23 Dec 2026)
+
+The same Garmin client id also links Garmin users on the web for Stephen's Coach agent. Logic in
+`src/lib/garmin/connect.ts`; tables `garmin_oauth_states`, `garmin_connections`, `garmin_push_events`. Separate from
+the app's `accounts` link. Privacy promises: `/garmin/privacy` (AI coaching via Grok Bot only for people who connect
+here; hosting on Railway and Hetzner Cloud).
+
+- **`GET /api/garmin/auth`** → 302 to Garmin's consent page. State `coach_<random>` and the PKCE verifier are stored
+  for 10 minutes in `garmin_oauth_states`. `503` without `GARMIN_CLIENT_ID` / `GARMIN_CLIENT_SECRET`.
+- **`GET /api/garmin/callback`**: a `coach_` state takes the web path (state deleted on use, code exchanged, Garmin
+  user id from the partner gateway, Wellness API, JWT `sub`, else `pending_<hash>`; upsert into `garmin_connections`)
+  and shows an HTML page. Any other state is the app flow above, unchanged.
+- **`POST /api/garmin/push`**: push URL for every Health and Activity summary type. Each summary is upserted into
+  `garmin_push_events` by (`summary_type`, `summaryId`), or inserted when it has no id; `userAccessToken` is dropped.
+  Also handles deregistrations (Coach link: tokens cleared, `status` 'disconnected'; app link deleted) and
+  permission changes, and passes runs and walks to `storeActivities` for app members. Always 200
+  `{ ok, stored, deregistered, permissionsUpdated }`; 400 on a body that isn't a JSON object.
+- **`POST /api/garmin/deregistration`**, **`POST /api/garmin/permissions`**: the same handlers, if the portal gives
+  them their own URLs.
+- **`GET /api/garmin/data`** (Bearer `GARMIN_COACH_API_KEY`; 503 unset, 401 wrong) `?type=a,b&since=<ISO|unix>&userId=&limit=1..200`
+  → `{ connections, events }`, newest first. Tokens are never selected.
+- **`POST /api/garmin/refresh`** (same key) `{ userId?, force? }` → `{ ok, refreshed, skipped, failed, connections }`.
+  Refreshes links with 10 minutes or less left (all with `force`); Garmin rotates the refresh token each time.
+
+Env: `GARMIN_COACH_API_KEY` as well as the three above.
 
 ## Shop catalogue: books (2 Dec 2026)
 

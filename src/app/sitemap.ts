@@ -55,6 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { route: '/news', changeFrequency: 'weekly', priority: 0.6 },
     { route: '/runners', changeFrequency: 'weekly', priority: 0.7 },
     { route: '/privacy', changeFrequency: 'monthly', priority: 0.3 },
+    { route: '/garmin/privacy', changeFrequency: 'monthly', priority: 0.3 },
     { route: '/terms', changeFrequency: 'monthly', priority: 0.3 },
   ];
 

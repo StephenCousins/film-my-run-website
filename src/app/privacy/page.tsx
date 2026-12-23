@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -38,7 +39,7 @@ export default function PrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 3 December 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 23 December 2026</p>
 
               <Section title="1. Who we are">
                 <P>
@@ -78,13 +79,34 @@ export default function PrivacyPage() {
                 </P>
 
                 <H3>Garmin</H3>
+                <P>There are two ways to connect your Garmin account, and Garmin only sends us what you allow on its consent screen:</P>
+                <List>
+                  <li>
+                    <strong>The Film My Run app:</strong> Garmin sends us your activities (distance, time, pace, heart
+                    rate, elevation, route) so we can tick off training sessions and keep your race predictions up to
+                    date. If you choose to, we can also send planned workouts to your watch. Runs and walks are kept for
+                    60 days and deleted when you disconnect Garmin or delete your account.
+                  </li>
+                  <li>
+                    <strong>Personal coaching (Garmin Connect Developer API):</strong> if you connect Garmin Connect on
+                    filmmyrun.com for coaching, Garmin sends us your activities and health summaries (dailies, epochs,
+                    sleep, heart rate, HRV, stress, body composition, respiration, pulse ox, user metrics and similar).
+                    They are used strictly for your own running and health coaching, including AI coaching via Grok Bot
+                    (see the AI Transparency Statement on the Garmin page).
+                  </li>
+                </List>
                 <P>
-                  If you connect your Garmin account, Garmin sends us your running activities (distance, time, pace,
-                  heart rate, route) so we can tick off training sessions and keep your race predictions up to date.
-                  If you choose to, we can also send planned workouts to your watch. We never see your Garmin
-                  password, we never change anything else in your Garmin account, and Garmin data is never sold, used
-                  for advertising or sent to an AI service. It is stored on our server and deleted when you disconnect
-                  Garmin or delete your account. You can disconnect at any time in the app or in Garmin Connect.
+                  We never see your Garmin password, and Garmin data is never sold, rented, or shared for advertising
+                  or marketing. You can see, export or delete your Garmin data by emailing <Mail />, and withdraw
+                  consent at any time by disconnecting in the app, in{' '}
+                  <a href="https://connect.garmin.com/modern/settings/accountInformation" target="_blank" rel="noopener noreferrer" className="text-orange-500 hover:text-orange-600">
+                    Garmin Connect Account Management
+                  </a>
+                  , or by emailing us. Full details:{' '}
+                  <Link href="/garmin/privacy" className="text-orange-500 hover:text-orange-600">
+                    Garmin Connect privacy
+                  </Link>
+                  .
                 </P>
 
                 <H3>FMR Club</H3>
@@ -126,17 +148,20 @@ export default function PrivacyPage() {
                 <List>
                   <li><strong>Apple:</strong> Sign in with Apple, in-app purchases and push notifications</li>
                   <li><strong>Google:</strong> Google sign-in on the website, and Google Play for in-app purchases on Android</li>
-                  <li><strong>Garmin:</strong> only if you connect it; we receive your activities and can send workouts to your watch</li>
+                  <li><strong>Garmin:</strong> only if you connect it; we receive your activities (and health summaries, if you connect for coaching) and can send workouts to your watch</li>
                   <li><strong>Stripe:</strong> payments for the shop and website memberships</li>
                   <li><strong>Printify and Contrado:</strong> your name and delivery address, to print and post your order</li>
                   <li><strong>Resend:</strong> sending sign-in codes, order emails and the newsletter</li>
-                  <li><strong>Railway:</strong> hosting the website, the app&apos;s server and our database</li>
+                  <li><strong>Railway and Hetzner Cloud:</strong> hosting the website, the app&apos;s server and our database (Hetzner Cloud: server hosting in Europe)</li>
+                  <li><strong>AI coaching via Grok Bot:</strong> your Garmin health and activity summaries, only if you explicitly connect Garmin Connect for personal coaching</li>
                   <li><strong>Cloudflare:</strong> storing images</li>
                   <li><strong>Legal authorities:</strong> only when the law requires it</li>
                 </List>
                 <P>
                   Running News stories are written with the help of AI (Anthropic&apos;s Claude, and models through
-                  OpenRouter) from public news reports. No personal data is sent to any AI service.
+                  OpenRouter) from public news reports, and no personal data is sent to AI for them. The only
+                  personal data any AI service sees is Garmin data from people who connect Garmin Connect for personal
+                  coaching, as described above.
                 </P>
               </Section>
 
@@ -155,6 +180,7 @@ export default function PrivacyPage() {
                   <li>Order records: 7 years, for tax</li>
                   <li>Uploaded GPX or FIT files: not kept after processing</li>
                   <li>Push tokens: until notifications are turned off or the token stops working</li>
+                  <li>Garmin: app runs and walks for 60 days, deleted on disconnect; coaching summaries until you ask us to delete them, and Garmin&apos;s access keys deleted as soon as you disconnect</li>
                   <li>Server logs: a few weeks</li>
                 </List>
               </Section>
