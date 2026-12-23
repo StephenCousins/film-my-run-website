@@ -875,6 +875,53 @@ model garmin_activities {
   @@index([account_id, start_at])
 }
 
+/// Garmin Connect Developer API for Stephen's Coach agent (23 Dec 2026). Separate from the app's
+/// link in `accounts`: src/lib/garmin/connect.ts. A half-finished web OAuth handshake: the PKCE
+/// verifier waits here for up to 10 minutes and is deleted when the callback uses it.
+model garmin_oauth_states {
+  state         String   @id
+  code_verifier String
+  expires_at    DateTime
+  created_at    DateTime @default(now())
+
+  @@index([expires_at])
+}
+
+/// A Garmin user linked through /api/garmin/auth. Deregistration clears the tokens and marks it disconnected.
+model garmin_connections {
+  id                       Int       @id @default(autoincrement())
+  garmin_user_id           String    @unique
+  access_token             String?
+  refresh_token            String?
+  access_token_expires_at  DateTime?
+  refresh_token_expires_at DateTime?
+  scopes                   String?
+  permissions              String[]  @default([])
+  status                   String    @default("connected") // 'connected' | 'disconnected'
+  connected_at             DateTime  @default(now())
+  disconnected_at          DateTime?
+  updated_at               DateTime  @updatedAt
+}
+
+/// Every Health and Activity summary Garmin pushes to /api/garmin/push, kept whole in `payload`.
+/// One row per (summary_type, summary_id): Garmin re-sends a changed summary with the same id.
+/// Rows without a summary id (Postgres lets NULLs repeat in a unique index) are always inserted.
+model garmin_push_events {
+  id                    Int      @id @default(autoincrement())
+  garmin_user_id        String
+  summary_type          String // 'dailies', 'sleeps', 'activities', 'hrv', 'deregistrations', ...
+  summary_id            String?
+  calendar_date         String? // 'YYYY-MM-DD'
+  start_time_in_seconds Int?
+  payload               Json
+  received_at           DateTime @default(now())
+
+  @@unique([summary_type, summary_id])
+  @@index([garmin_user_id, received_at])
+  @@index([summary_type, received_at])
+  @@index([garmin_user_id, summary_type, received_at])
+}
+
 // Centurion Race Live app (../centurion-app): a phone's APNs token and the runners it follows in one live race.
 // src/app/api/centurion/push/route.ts writes it; src/lib/push/centurion-push.ts sends checkpoint pushes.
 model centurion_push {

@@ -75,9 +75,10 @@ export function authorizeUrl(cfg: GarminConfig, userId: number, now = Date.now()
   return `${GARMIN_AUTHORIZE_URL}?${q}`;
 }
 
-type TokenResponse = { access_token: string; refresh_token: string; expires_in: number; scope?: string; token_type?: string };
+export type TokenResponse = { access_token: string; refresh_token: string; expires_in: number; refresh_token_expires_in?: number; scope?: string; token_type?: string };
 
-async function tokenRequest(form: Record<string, string>): Promise<TokenResponse> {
+/** Garmin's token endpoint (code exchange or refresh). Also used by connect.ts. */
+export async function tokenRequest(form: Record<string, string>): Promise<TokenResponse> {
   const res = await fetch(GARMIN_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
