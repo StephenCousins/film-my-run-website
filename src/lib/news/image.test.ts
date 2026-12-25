@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
+import { photoFits } from './photo-check';
 import { brandedCard, creditLine, looksLikeTextCard, stampImage, storyImage } from './image';
 import type { Bundle, Candidate } from './types';
+
+// No model calls in tests: every photo fits unless a test says otherwise.
+vi.mock('./photo-check', () => ({ photoFits: vi.fn(async () => true) }));
 
 const photo = readFileSync(new URL('./fixtures/photo.jpg', import.meta.url));
 
@@ -119,6 +123,17 @@ describe('storyImage', () => {
     const upload = vi.fn().mockResolvedValue('https://r2.example/news/slug.webp');
     const result = await storyImage(bundle([candidate()]), 'slug', { fetch: fetchFn, upload });
     expect(result!.sourceWidth).toBe(900);
+  });
+
+  it('skips a photo that does not fit the story and uses the next source; none left means no photo', async () => {
+    const fetchFn = vi.fn().mockImplementation(async () => fakeResponse({ body: photo }));
+    const upload = vi.fn().mockResolvedValue('url');
+    const items = [candidate({ source: 'Run Ultra' }), candidate({ source: 'Grough' })];
+    vi.mocked(photoFits).mockResolvedValueOnce(false);
+    expect((await storyImage(bundle(items), 'slug', { fetch: fetchFn, upload }))!.credit).toBe('Photo: Grough');
+    upload.mockClear();
+    expect(await storyImage(bundle(items), 'slug', { fetch: fetchFn, upload, fits: async () => false })).toBeNull();
+    expect(upload).not.toHaveBeenCalled();
   });
 
   it('rejects a non-image content-type', async () => {

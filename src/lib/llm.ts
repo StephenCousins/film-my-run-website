@@ -211,6 +211,14 @@ function noteClaudeFailure(e: unknown): void {
   } else if (isClaudeCreditProblem(e)) switchClaudeKeyOff(`credit, billing or key problem: ${shortError(e)}`);
 }
 
+/** Claude takes a web address or raw base64; OpenRouter takes a data: URL as it is. */
+function claudeImageSource(url: string): Anthropic.Base64ImageSource | Anthropic.URLImageSource {
+  const m = url.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
+  return m
+    ? { type: 'base64', media_type: m[1] as Anthropic.Base64ImageSource['media_type'], data: m[2] }
+    : { type: 'url', url };
+}
+
 async function completeViaClaude(
   route: ClaudeRoute,
   opts: CompleteOptions,
@@ -246,7 +254,7 @@ async function completeViaClaudeCosted(
         messages: [{
           role: 'user',
           content: extra.imageUrl
-            ? [{ type: 'image', source: { type: 'url', url: extra.imageUrl } }, { type: 'text', text: prompt }]
+            ? [{ type: 'image', source: claudeImageSource(extra.imageUrl) }, { type: 'text', text: prompt }]
             : prompt,
         }],
       })
@@ -305,7 +313,8 @@ export async function completeText({
  * Single-turn completion over an image URL, returning plain text.
  *
  * Used to check that a candidate shoe photo is a clean product shot. The model
- * fetches the URL itself, so nothing is downloaded server-side.
+ * fetches the URL itself, so nothing is downloaded server-side. A data: URL works
+ * too (the news photo check, which already has the picture).
  */
 export async function completeTextWithImage({
   prompt,

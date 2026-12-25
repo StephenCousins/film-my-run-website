@@ -3,6 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { uploadToR2 } from '@/lib/r2';
 import { NEWS_CONFIG } from './config';
+import { photoFits } from './photo-check';
 import type { Bundle } from './types';
 
 const W = NEWS_CONFIG.imageWidth;
@@ -136,6 +137,7 @@ interface StoryImageDeps {
   fetch?: typeof fetch;
   upload?: typeof uploadToR2;
   stamp?: typeof stampImage;
+  fits?: (photo: Buffer, b: Bundle) => Promise<boolean>;
 }
 
 /**
@@ -151,7 +153,7 @@ export interface StoryImage {
 
 /**
  * The lead source's photo, else another source's, stored on R2 with its credit; null when no
- * source has a usable photo. Every story has a real photo or isn't published (Stephen, 13 Dec
+ * source has a usable photo that fits the story (photoFits). Every story has a real photo or isn't published (Stephen, 13 Dec
  * 2026): the branded card is never a story's image.
  */
 export async function storyImage(
@@ -162,11 +164,13 @@ export async function storyImage(
   const doFetch = deps.fetch ?? fetch;
   const doUpload = deps.upload ?? uploadToR2;
   const doStamp = deps.stamp ?? stampImage;
+  const fits = deps.fits ?? photoFits;
 
   for (const item of b.items) {
     if (!item.imageUrl) continue;
     const photo = await download(item.imageUrl, doFetch);
     if (!photo) continue;
+    if (!(await fits(photo.buf, b))) continue; // a source's own wrong or stock photo: try the next one
     try {
       const credit = creditLine(item.photoCredit, item.source);
       const url = await doUpload(`news/${slug}.webp`, await doStamp(photo.buf, credit), 'image/webp');

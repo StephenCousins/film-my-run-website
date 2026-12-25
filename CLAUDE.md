@@ -36,7 +36,8 @@ After adding a dependency, run `npm install` so `package-lock.json` is in sync b
   wrong breaks the build.
 - **Every news story has a real photo, or it is not published** (Stephen, 13 Dec 2026). Any source's photo will do,
   credited (`Photo: <owner>`); `storyImage()` returns null rather than the branded card, the daily run then searches
-  once more for coverage with a photo and otherwise holds the story (`no photo`). Search can't see fresh
+  once more for coverage with a photo and otherwise holds the story (`no photo`). Each photo is first checked
+  against the story (`photoFits()`, 25 Dec 2026): one that clearly shows another race or person is skipped. Search can't see fresh
   Instagram posts, which is where most race photos are: find one there (logged-in browser, `/p/<code>/media/?size=l`). `news:publish` refuses without one; add a photo
   by hand with `news:race-photos -- <id> <dir> --credit "<owner>"`.
   An owner asks for their photo back: `news:unimage <id>` swaps in another source's photo (or one from a fresh

@@ -13,6 +13,7 @@ and `completeJsonClaudeFirst()` for the news pipeline, and `searchWeb()`.
 | Job | 1st | 2nd | 3rd |
 |---|---|---|---|
 | Web app (`completeText`, `completeTextWithImage`: Shoe Finder, runner photo checks, RaceScript) | Claude API key: Opus 5.5 for `WRITING_MODEL`, Sonnet 5.5 for `JUDGE_MODEL`, Haiku 5.5 otherwise | OpenRouter, on the model the call names | |
+| News photo check (`photoFits`, 25 Dec 2026: does the source's photo fit the story?) | Claude API key, Sonnet 5.5 (`JUDGE_MODEL`) | OpenRouter, Gemini 3.7 Flash (not counted in `cost_usd`) | none: the photo is used unchecked |
 | News sort (`sortItem`) | Claude API key, Sonnet 5.5 (low effort) | Claude Code `claude -p --model sonnet` | OpenRouter, `SORT_MODEL` (Gemini 3.7 Flash) |
 | News group (`groupItems`) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `GROUP_MODEL` (Gemini 3.7 Flash) |
 | News writing and fact-check, runner bios (`completeJson` on `WRITE_MODEL`/`CHECK_MODEL`) | Claude Code `claude -p --model opus` (free on the subscription) | Claude API key, Opus 5.5 | OpenRouter, `anthropic/claude-opus-5.5` |
