@@ -37,7 +37,7 @@ const ROUND_UP: Verdict = { type: 'opinion', confidence: 1, isRunning: true, top
 
 /**
  * The live sorter since 19 Nov 2026 (Stephen: Claude first, OpenRouter only as a backup):
- * Claude Sonnet 5.5 on the API key, then Sonnet through Claude Code, then SORT_MODEL on
+ * Claude Sonnet 5.6 on the API key, then Sonnet through Claude Code, then SORT_MODEL on
  * OpenRouter (completeJsonClaudeFirst in llm.ts).
  */
 type SortCall = typeof completeJsonClaudeFirst;

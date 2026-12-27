@@ -93,12 +93,12 @@ describe('completeJson order for writing and checking: CLI, then the key, then O
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('CLI fails: the key on Opus 5.5; its real cost goes to the Claude credit, not costUsd (the ceiling)', async () => {
+  it('CLI fails: the key on Opus 5.6; its real cost goes to the Claude credit, not costUsd (the ceiling)', async () => {
     process.env.ANTHROPIC_CREDIT_API_KEY = 'c';
     finalMessage.mockResolvedValueOnce(apiReply('{"via":"key"}'));
     const r = await completeJson(opts, vi.fn(async () => { throw new Error('exit 1: usage limit'); }));
     expect(r.data).toEqual({ via: 'key' });
-    expect(lastRequest().model).toBe('claude-opus-5-5');
+    expect(lastRequest().model).toBe('claude-opus-5-6');
     expect(r.costUsd).toBe(0);
     expect(claudeCreditSpentThisRun()).toBeCloseTo((1000 * 4 + 100 * 20) / 1e6);
     expect(create).not.toHaveBeenCalled();
@@ -128,8 +128,8 @@ describe('completeJsonClaudeFirst (news sort and group, 19 Nov 2026)', () => {
   const fails = () => vi.fn(async () => { throw new Error('exit 1: boom'); });
 
   it.each([
-    ['sort', sortOpts, 'claude-sonnet-5-5'],
-    ['group', groupOpts, 'claude-opus-5-5'],
+    ['sort', sortOpts, 'claude-sonnet-5-6'],
+    ['group', groupOpts, 'claude-opus-5-6'],
   ])('%s: the key first, on %s, and nothing else is called', async (_label, o, model) => {
     process.env.ANTHROPIC_CREDIT_API_KEY = 'c';
     finalMessage.mockResolvedValueOnce(apiReply('{"via":"key"}'));
@@ -440,6 +440,8 @@ describe('the Claude API credit: its own $100 budget, and falling through when A
 describe('what a Claude API call costs', () => {
   it.each([
     ['claude-haiku-5-5', 0.1, 0.5],
+    ['claude-sonnet-5-6', 2, 10],
+    ['claude-opus-5-6', 4, 20],
     ['claude-sonnet-5-5', 2, 10],
     ['claude-opus-5-5', 4, 20],
     ['claude-unknown-9', 4, 20], // unknown: priced as Opus, to be safe

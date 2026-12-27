@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       n: { description: 'Stories', type: string, default: '5' }
-      a: { description: 'Writer A (model:effort)', type: string, default: 'claude-opus-5-5:medium' }
+      a: { description: 'Writer A (model:effort)', type: string, default: 'claude-opus-5-6:medium' }
       b: { description: 'Writer B (model:effort)', type: string, default: 'claude-fable-5-2:high' }
 permissions: { contents: read }
 jobs:

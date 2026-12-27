@@ -35,7 +35,7 @@ const SCHEMA = {
 };
 
 /**
- * Claude Opus 5.5 on the API key, then Opus through Claude Code, then GROUP_MODEL on OpenRouter
+ * Claude Opus 5.6 on the API key, then Opus through Claude Code, then GROUP_MODEL on OpenRouter
  * (19 Nov 2026). Opus, not Sonnet: it is one call a day and the whole run hangs on it.
  */
 type GroupCall = typeof completeJsonClaudeFirst;

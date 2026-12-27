@@ -8,7 +8,7 @@ const SCHEMA = {
 };
 
 /**
- * The cheap model route the sorter uses (Sonnet 5.5 on the Claude key, then Claude Code, then
+ * The cheap model route the sorter uses (Sonnet 5.6 on the Claude key, then Claude Code, then
  * GROUP_MODEL on OpenRouter). It is a short yes/no question, so it doesn't need Opus.
  */
 type SameEventCall = typeof completeJsonClaudeFirst;

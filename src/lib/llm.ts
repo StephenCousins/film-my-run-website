@@ -62,7 +62,7 @@ export interface CompleteOptions {
 /**
  * Judgement calls where a wrong answer costs us (is this review about exactly
  * this shoe version? is this the right shoe photo?). On the Anthropic credit
- * they run on Sonnet 5.5; the OpenRouter fallback is a step up from the default.
+ * they run on Sonnet 5.6; the OpenRouter fallback is a step up from the default.
  */
 export const JUDGE_MODEL = 'google/gemini-3.7-flash';
 
@@ -84,11 +84,11 @@ function writerOverride(): ClaudeRoute | null {
   const [model, effort = 'medium'] = v.split(':');
   return { model, effort: effort as ClaudeRoute['effort'] };
 }
-const CLAUDE_WRITER: ClaudeRoute = { model: 'claude-opus-5-5', effort: 'medium' };
+const CLAUDE_WRITER: ClaudeRoute = { model: 'claude-opus-5-6', effort: 'medium' };
 const CLAUDE_ROUTES: Record<string, ClaudeRoute> = {
   [WRITING_MODEL]: CLAUDE_WRITER,
   [WRITE_MODEL]: CLAUDE_WRITER, // CHECK_MODEL is the same model id
-  [JUDGE_MODEL]: { model: 'claude-sonnet-5-5', effort: 'medium' },
+  [JUDGE_MODEL]: { model: 'claude-sonnet-5-6', effort: 'medium' },
 };
 const CLAUDE_CHEAP: ClaudeRoute = { model: 'claude-haiku-5-5', effort: 'low' };
 
@@ -568,7 +568,7 @@ export function noteOpenRouterSuccess(): void {
  * thinking, and thinking tokens are billed as output.
  */
 const CLAUDE_FIRST = {
-  sonnet: { api: { model: 'claude-sonnet-5-5', effort: 'low' } as ClaudeRoute, cli: 'sonnet' },
+  sonnet: { api: { model: 'claude-sonnet-5-6', effort: 'low' } as ClaudeRoute, cli: 'sonnet' },
   opus: { api: CLAUDE_WRITER, cli: 'opus' },
 };
 

@@ -85,12 +85,12 @@ describe('grouping: Claude key, then Claude Code, then OpenRouter (19 Nov 2026)'
     delete process.env.ANTHROPIC_CREDIT_API_KEY;
   });
 
-  it('the key groups them on Opus 5.5, its real cost on the Claude credit, not the ceiling; nothing else is called', async () => {
+  it('the key groups them on Opus 5.6, its real cost on the Claude credit, not the ceiling; nothing else is called', async () => {
     const r = await groupItems(items, [], call);
     expect(r.bundles.map((b) => b.items.map((i) => i.articleId))).toEqual([[1, 2]]);
     expect(r.costUsd).toBe(0);
     expect(claudeCreditSpentThisRun()).toBeCloseTo((5000 * 4 + 1000 * 20) / 1e6);
-    expect((stream.mock.calls[0][0] as { model: string }).model).toBe('claude-opus-5-5');
+    expect((stream.mock.calls[0][0] as { model: string }).model).toBe('claude-opus-5-6');
     expect(run).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });

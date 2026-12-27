@@ -1,6 +1,6 @@
 // Side by side: the last N published stories rewritten from their own sources by two writers.
 // Run (needs DATABASE_URL + ANTHROPIC_CREDIT_API_KEY; the GitHub workflow "News writer test" has both):
-//   npm run news:writer-test -- [--n 5] [--a claude-opus-5-5:medium] [--b claude-fable-5-2:high]
+//   npm run news:writer-test -- [--n 5] [--a claude-opus-5-6:medium] [--b claude-fable-5-2:high]
 // Publishes nothing. Writes news-writer-test/stories.md (writers labelled X and Y, shuffled per
 // story, for a blind read) and news-writer-test/key.md (which was which, and what each cost).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { writeStory } from '@/lib/news/write';
 const args = process.argv.slice(2);
 const flag = (name: string, d: string) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const n = Number(flag('--n', '5'));
-const writers = [flag('--a', 'claude-opus-5-5:medium'), flag('--b', 'claude-fable-5-2:high')];
+const writers = [flag('--a', 'claude-opus-5-6:medium'), flag('--b', 'claude-fable-5-2:high')];
 
 (async () => {
   process.env.NEWS_WRITER_STRICT = '1'; // a failed writer is an error here, not a quiet switch to the usual one

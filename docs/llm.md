@@ -12,13 +12,13 @@ and `completeJsonClaudeFirst()` for the news pipeline, and `searchWeb()`.
 
 | Job | 1st | 2nd | 3rd |
 |---|---|---|---|
-| Web app (`completeText`, `completeTextWithImage`: Shoe Finder, runner photo checks, RaceScript) | Claude API key: Opus 5.5 for `WRITING_MODEL`, Sonnet 5.5 for `JUDGE_MODEL`, Haiku 5.5 otherwise | OpenRouter, on the model the call names | |
-| News photo check (`photoFits`, 25 Dec 2026: does the source's photo fit the story?) | Claude API key, Sonnet 5.5 (`JUDGE_MODEL`) | OpenRouter, Gemini 3.7 Flash (not counted in `cost_usd`) | none: the photo is used unchecked |
-| News sort (`sortItem`) | Claude API key, Sonnet 5.5 (low effort) | Claude Code `claude -p --model sonnet` | OpenRouter, `SORT_MODEL` (Gemini 3.7 Flash) |
-| News group (`groupItems`) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `GROUP_MODEL` (Gemini 3.7 Flash) |
-| News writing and fact-check, runner bios (`completeJson` on `WRITE_MODEL`/`CHECK_MODEL`) | Claude Code `claude -p --model opus` (free on the subscription) | Claude API key, Opus 5.5 | OpenRouter, `anthropic/claude-opus-5.5` |
+| Web app (`completeText`, `completeTextWithImage`: Shoe Finder, runner photo checks, RaceScript) | Claude API key: Opus 5.6 for `WRITING_MODEL`, Sonnet 5.6 for `JUDGE_MODEL`, Haiku 5.5 otherwise | OpenRouter, on the model the call names | |
+| News photo check (`photoFits`, 25 Dec 2026: does the source's photo fit the story?) | Claude API key, Sonnet 5.6 (`JUDGE_MODEL`) | OpenRouter, Gemini 3.7 Flash (not counted in `cost_usd`) | none: the photo is used unchecked |
+| News sort (`sortItem`) | Claude API key, Sonnet 5.6 (low effort) | Claude Code `claude -p --model sonnet` | OpenRouter, `SORT_MODEL` (Gemini 3.7 Flash) |
+| News group (`groupItems`) | Claude API key, Opus 5.6 | Claude Code `claude -p --model opus` | OpenRouter, `GROUP_MODEL` (Gemini 3.7 Flash) |
+| News writing and fact-check, runner bios (`completeJson` on `WRITE_MODEL`/`CHECK_MODEL`) | Claude Code `claude -p --model opus` (free on the subscription) | Claude API key, Opus 5.6 | OpenRouter, `anthropic/claude-opus-5.5` |
 | The run's top story, writing and fact-check (13 Dec 2026, `NEWS_CONFIG.topStoryWriter`; `NEWS_TOP_STORY_WRITER` overrides it, empty switches it off) | Claude API key, Fable 5.2 on high (~$0.11 a story) | the usual writer, as the row above | |
-| Social post copy (`writeSocialCopy`, `src/lib/social/copy.ts`, docs/social-posts.md) | Claude API key, Opus 5.5 | Claude Code `claude -p --model opus` | OpenRouter, `WRITE_MODEL` |
+| Social post copy (`writeSocialCopy`, `src/lib/social/copy.ts`, docs/social-posts.md) | Claude API key, Opus 5.6 | Claude Code `claude -p --model opus` | OpenRouter, `WRITE_MODEL` |
 | Extra-coverage search (`searchWeb`, `moreCoverage`; importance 7+ always gets it, with results and race-report searches too, 13 Dec 2026) | Claude API key, Haiku 5.5 with Anthropic's `web_search` tool | OpenRouter web plugin on `SORT_MODEL` | none: the story goes ahead on its own sources |
 | News web sweep (`sweepTheWeb`, every daily run, 2 Dec 2026) | Claude API key, same search, 5 queries in English, Spanish, French and Italian (~14p a run) | none (`claudeOnly`) | skipped: the run uses the feeds alone |
 
@@ -61,7 +61,7 @@ OpenRouter." So there are two separate monthly limits:
   call's `costUsd` is 0. `runNews()` copies it into `log.claudeCostUsd`, also
   when the run fails, and the scripts save it in `claude_cost_usd`
   (`newsRunRow()`; the monthly refresh row too). Prices (19 Nov 2026, $/MTok
-  in/out): Haiku 5.5 0.10/0.50, Sonnet 5.5 2/10, Opus 5.5 4/20; cache writes and
+  in/out): Haiku 5.5 0.10/0.50, Sonnet 5.6 2/10, Opus 5.6 4/20; cache writes and
   reads at the input price; web searches $10 per 1,000; an unknown model priced
   as Opus. A key reply that wasn't JSON, or a search that got only error
   results, was still billed and still counts.
@@ -102,13 +102,13 @@ Until 19 Nov 2026 OpenRouter came first for most jobs, with these exceptions:
   limit or returns something that isn't JSON, the call falls back to
   OpenRouter. A call served by the subscription counts as $0 against the news
   ceiling. See `completeJsonViaClaude()` in `src/lib/llm.ts`. If that fails,
-  the same call tries the Anthropic credit (below) on Opus 5.5 before OpenRouter.
+  the same call tries the Anthropic credit (below) on Opus 5.6 before OpenRouter.
 - **Anthropic credit (from 10 Nov 2026).** When `ANTHROPIC_CREDIT_API_KEY` is
   set, `completeText` / `completeTextWithImage` calls go to Claude directly
   first, on the monthly API credit included with Stephen's Max plan
-  ($100/month, expires unused): `WRITING_MODEL` on Opus 5.5, `JUDGE_MODEL`
-  (Shoe Finder review checks and image verification) on Sonnet 5.5, everything
-  else on Haiku 5.5. The site assistant and Ask Wilson use Opus 5.5 (Sonnet
+  ($100/month, expires unused): `WRITING_MODEL` on Opus 5.6, `JUDGE_MODEL`
+  (Shoe Finder review checks and image verification) on Sonnet 5.6, everything
+  else on Haiku 5.5. The site assistant and Ask Wilson use Opus 5.6 (Sonnet
   5.5 until 13 Dec 2026; `src/lib/assistant/chat.ts`). No key, credit used up (a 400), any other API
   error, or a reply that didn't finish means OpenRouter, on the model the call
   names. The old `ANTHROPIC_API_KEY` on Railway is deliberately not used. See
@@ -119,7 +119,7 @@ Models are chosen per job (news models live in `src/lib/news/models.ts`):
 | Model | Used for | $/MTok in/out |
 |---|---|---|
 | `google/gemini-2.5-flash-lite` (default) | Extraction, runner photo checks (Claude Haiku 5.5 first) | 0.10 / 0.40 |
-| `google/gemini-3.7-flash` (`JUDGE_MODEL`) | Shoe review checks and image verification (Claude Sonnet 5.5 first) | Sonnet 2 / 10 |
+| `google/gemini-3.7-flash` (`JUDGE_MODEL`) | Shoe review checks and image verification (Claude Sonnet 5.6 first) | Sonnet 2 / 10 |
 | `deepseek/deepseek-v3.2` (`WRITING_MODEL`) | RaceScript generation (after the Anthropic credit path) | 0.269 / 0.400 |
 | `ASSISTANT_MODEL` (default `anthropic/claude-haiku-5.5`) | Site chat assistant (`docs/assistant.md`) | 0.10 / 0.50, cached input 0.01 |
 | `WRITE_MODEL` / `CHECK_MODEL` | News writing and fact-checking (subscription first, see above) | n/a |
@@ -137,8 +137,8 @@ only knew OpenRouter. Stephen approved a fallback. The order is now:
 
 | Stage | 1st | 2nd | 3rd | 4th | If all fail |
 |---|---|---|---|---|---|
-| Sort (`sortItemJev`) | Jev on OpenRouter | Gemini 3.7 Flash on OpenRouter (`SORT_MODEL`) | Claude Code `claude -p --model sonnet` | Anthropic credit, Sonnet 5.5 | the run stops with "sort: every provider failed ..." |
-| Group (`groupItems`) | Gemini 3.7 Flash on OpenRouter (`GROUP_MODEL`) | Claude Code `claude -p --model opus` | Anthropic credit, Opus 5.5 | | the run stops with "group: every provider failed ..." |
+| Sort (`sortItemJev`) | Jev on OpenRouter | Gemini 3.7 Flash on OpenRouter (`SORT_MODEL`) | Claude Code `claude -p --model sonnet` | Anthropic credit, Sonnet 5.6 | the run stops with "sort: every provider failed ..." |
+| Group (`groupItems`) | Gemini 3.7 Flash on OpenRouter (`GROUP_MODEL`) | Claude Code `claude -p --model opus` | Anthropic credit, Opus 5.6 | | the run stops with "group: every provider failed ..." |
 | Extra-coverage search (`moreCoverage`) | OpenRouter web plugin | | | | skipped: the story goes ahead on the sources it has |
 
 - **When OpenRouter works nothing changes**: Claude is not called for sort,

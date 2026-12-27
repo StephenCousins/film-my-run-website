@@ -149,7 +149,7 @@ ${plain(s.content).slice(0, 6000)}`;
 }
 
 /**
- * Claude writes the copy: the API key on Opus 5.5 first, then Claude Code, then OpenRouter
+ * Claude writes the copy: the API key on Opus 5.6 first, then Claude Code, then OpenRouter
  * (completeJsonClaudeFirst, as the news group does). Throws when every route fails or the reply
  * has no headline or caption; socialPostForStory records that as a failed post.
  */

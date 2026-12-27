@@ -114,8 +114,8 @@ Stephen's Meta login also manages other Pages and Instagram accounts, NoblePro's
 
 ## Cost
 
-The copy uses `completeJsonClaudeFirst` with `claude: 'opus'`: the Claude API key (Opus 5.5) first, then Claude
-Code, then OpenRouter (`anthropic/claude-opus-5.5`). As in the news run, OpenRouter spend goes into the run's
+The copy uses `completeJsonClaudeFirst` with `claude: 'opus'`: the Claude API key (Opus 5.6) first, then Claude
+Code, then OpenRouter (`anthropic/claude-opus-5.6`). As in the news run, OpenRouter spend goes into the run's
 `cost_usd` (the £15 ceiling) and Claude key spend into `claude_cost_usd` via `claudeCreditSpentThisRun()`. Each
 `social_posts` row also keeps its own `cost_usd` and `claude_cost_usd`. Posting to Meta is free.
 

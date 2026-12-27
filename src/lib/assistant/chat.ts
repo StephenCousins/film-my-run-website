@@ -119,11 +119,11 @@ export function allow(key: string, now = Date.now(), windows: [number, number][]
 export type SystemBlock = { text: string; cache?: boolean };
 
 /**
- * Claude Opus 5.5 direct (Sonnet 5.5 until 13 Dec 2026, when Stephen moved it up: the credit was barely used) on the Max plan's monthly API credit (10 Nov 2026), so answers are as good as we can
+ * Claude Opus 5.6 direct (Opus 5.5 until 27 Dec 2026, Sonnet 5.5 until 13 Dec, when Stephen moved it up: the credit was barely used) on the Max plan's monthly API credit (10 Nov 2026), so answers are as good as we can
  * make them. Null means "use OpenRouter Haiku": no key, credit used up, or any error. costUsd is what the call
  * would cost at list price, so the daily cap still protects the credit.
  */
-const CLAUDE_ASSISTANT = 'claude-opus-5-5';
+const CLAUDE_ASSISTANT = 'claude-opus-5-6';
 const OPUS_PER_TOKEN = { input: 4e-6, cacheWrite: 5e-6, cacheRead: 0.2e-6, output: 20e-6 };
 
 async function completeViaClaude(system: SystemBlock[], messages: ChatMessage[]): Promise<{ text: string; costUsd: number } | null> {

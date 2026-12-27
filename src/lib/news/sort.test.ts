@@ -132,14 +132,14 @@ describe('the daily sorter: Claude key, then Claude Code, then OpenRouter (19 No
     delete process.env.ANTHROPIC_CREDIT_API_KEY;
   });
 
-  it('the key sorts it on Sonnet 5.5, its real cost on the Claude credit, not the ceiling; nothing else is called', async () => {
+  it('the key sorts it on Sonnet 5.6, its real cost on the Claude credit, not the ceiling; nothing else is called', async () => {
     keyReplies(JSON.stringify(keyVerdict));
     const r = await sortItem(c, call);
     expect(r.verdict).toEqual(keyVerdict);
     expect(r.costUsd).toBe(0);
     expect(claudeCreditSpentThisRun()).toBeCloseTo((2000 * 2 + 200 * 10) / 1e6);
     const req = stream.mock.calls[0][0] as { model: string; messages: { content: string }[] };
-    expect(req.model).toBe('claude-sonnet-5-5');
+    expect(req.model).toBe('claude-sonnet-5-6');
     expect(req.messages[0].content).toContain('Classify this running article for a news desk');
     expect(run).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();

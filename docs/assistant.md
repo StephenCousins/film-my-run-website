@@ -16,7 +16,7 @@ Built 22 Oct 2026. A chat bubble that answers visitors' questions about Stephen 
   best 12 to 16 (8 until 13 Dec 2026) (BM25 keyword search, ported from zwift.run). The whole pack in every prompt cost ~$0.24 per uncached
   question on Sonnet; now ~$0.05 uncached, under 1p cached. Section headings in the pack decide what is core (`CORE`
   in search.ts), so keep them when changing the pack builder.
-- **Model:** Claude Opus 5.5 (Sonnet 5.5 until 13 Dec 2026) direct on the Max plan's API credit when `ANTHROPIC_CREDIT_API_KEY` is set; any
+- **Model:** Claude Opus 5.6 (Opus 5.5 until 27 Dec 2026) direct on the Max plan's API credit when `ANTHROPIC_CREDIT_API_KEY` is set; any
   failure falls back to `ASSISTANT_MODEL` (default `anthropic/claude-haiku-5.5`) via OpenRouter (`docs/llm.md`).
 - **API:** `POST /api/assistant` `{ sessionId, messages: [{ role, content }] }` → `{ reply }` or `{ error }`.
   Limits: 1,000 characters a message, last 20 messages kept, 15 messages per IP per 10 minutes and 60 a day
