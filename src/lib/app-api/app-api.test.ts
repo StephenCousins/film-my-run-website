@@ -3,6 +3,7 @@ import { checkRateLimit, resetRateLimits } from './rate-limit';
 import { parseLatestVideo } from './latest-video';
 import { activeOffers } from './partner-offers';
 import { currentPromo } from './promos';
+import promosFile from '../../../content/app/promos.json';
 
 describe('rate limit', () => {
   beforeEach(() => resetRateLimits());
@@ -83,5 +84,14 @@ describe('promo', () => {
     const today = new Date('2026-12-05T12:00:00Z');
     expect(currentPromo([promo('old', '2026-11-01', '2026-11-30'), promo('a', '2026-12-01', '2026-12-24'), promo('b', '2026-12-05', '2026-12-05')], today)?.id).toBe('a');
     expect(currentPromo([promo('old', '2026-11-01', '2026-11-30')], today)).toBeNull();
+  });
+
+  it('has a unique id for each promo, and no two on the same day', () => {
+    const list = [...promosFile.promos].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    expect(new Set(list.map((p) => p.id)).size).toBe(list.length);
+    list.forEach((p, i) => {
+      expect(p.startsAt <= p.endsAt).toBe(true);
+      if (i) expect(p.startsAt > list[i - 1].endsAt).toBe(true);
+    });
   });
 });
