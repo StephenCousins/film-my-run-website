@@ -148,7 +148,7 @@ export const books: Book[] = [
     formats: [
       { format: 'Paperback', asin: 'B0HTJXRR1V', price: '£9.99', isbn: '9798146969510' },
       { format: 'Hardcover', asin: 'B0HT62YQ9J', price: '£16.99', isbn: '9798146537078' },
-      { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£4.99' },
+      { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£3.99' },
     ],
     genre: 'parkrun history',
     seo: {
