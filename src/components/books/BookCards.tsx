@@ -13,8 +13,7 @@ export default function BookCards() {
           </div>
           <p className="font-semibold text-foreground mt-3 group-hover:text-orange-400">{b.title}</p>
           <p className="text-sm text-secondary">
-            {b.formats.filter((f) => f.asin).map((f) => f.format).join(', ')} on Amazon, from{' '}
-            {b.formats.filter((f) => f.asin).map((f) => f.price).sort((x, y) => parseFloat(x.slice(1)) - parseFloat(y.slice(1)))[0]}
+            {b.formats.filter((f) => f.asin).map((f) => f.format).join(', ')} on Amazon
           </p>
         </Link>
       ))}

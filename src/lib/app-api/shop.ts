@@ -15,7 +15,8 @@ export function appShopCatalogue() {
 }
 
 /**
- * Stephen's books for the apps' Shop tab, each opening Amazon UK in the browser.
+ * Stephen's books for the apps' Shop tab, each opening Amazon UK in the browser, untagged until Amazon approves the app.
+ * `price` is only for builds up to iOS 1.4 (8) and Android versionCode 5, which can't decode the feed without it.
  * Print formats only: an app link to buy a Kindle ebook outside Apple/Google billing
  * risks App Review (3.1.1), and It's Only 100 Miles is an in-app purchase on iOS.
  */
@@ -29,7 +30,7 @@ export function appBooks() {
       blurb: b.blurb,
       formats: b.formats
         .filter((f) => f.asin && f.format !== 'Kindle')
-        .map((f) => ({ format: f.format, price: f.price, url: amazonUrl(f.asin, 'uk') })),
+        .map((f) => ({ format: f.format, price: f.price, url: amazonUrl(f.asin, 'app') })),
     }))
     .filter((b) => b.formats.length);
 }

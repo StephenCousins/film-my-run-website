@@ -1,6 +1,6 @@
 import { amazonUrl, type Book } from '@/lib/books';
 
-// Amazon buttons for one book: UK buttons with prices, then a line of Amazon.com links.
+// Amazon buttons for one book: UK buttons, then a line of Amazon.com links.
 export default function BuyButtons({ book }: { book: Book }) {
   const live = book.formats.filter((f) => f.asin);
   return (
@@ -9,7 +9,7 @@ export default function BuyButtons({ book }: { book: Book }) {
         {live.map((f) => (
           <a key={f.format} href={amazonUrl(f.asin, 'uk')} target="_blank" rel="noopener sponsored"
             className="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-semibold">
-            {f.format} <span className="font-normal opacity-90">· {f.price} on Amazon</span>
+            {f.format} <span className="font-normal opacity-90">on Amazon</span>
           </a>
         ))}
       </div>

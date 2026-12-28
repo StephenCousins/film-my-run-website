@@ -14,6 +14,7 @@ import {
 } from './books';
 import { appBooks } from './app-api/shop';
 import { bookForWeek } from './newsletter-auto-populate';
+import promos from '../../content/app/promos.json';
 
 const PATHS: Record<string, string> = {
   'the-interval-bible': '/book/the-interval-bible',
@@ -100,6 +101,7 @@ describe('books', () => {
   it('tags UK Amazon links only', () => {
     expect(amazonUrl('B0HWZJF2CX', 'uk')).toBe('https://www.amazon.co.uk/dp/B0HWZJF2CX?tag=filmmyrun0a-21');
     expect(amazonUrl('B0HWZJF2CX', 'us')).toBe('https://www.amazon.com/dp/B0HWZJF2CX');
+    expect(amazonUrl('B0HWZJF2CX', 'app')).toBe('https://www.amazon.co.uk/dp/B0HWZJF2CX');
   });
 });
 
@@ -180,7 +182,12 @@ describe('books elsewhere', () => {
     for (const b of app) {
       expect(b.cover).toMatch(/^https:\/\//);
       expect(b.formats.every((f) => f.format !== 'Kindle')).toBe(true);
+      expect(JSON.stringify(b)).not.toContain('tag=');
     }
+  });
+
+  it('keeps the Associates tag out of the pop-ups', () => {
+    expect(JSON.stringify(promos.promos)).not.toContain('tag=');
   });
 
   it('gives the newsletter an absolute cover URL', () => {

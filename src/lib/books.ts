@@ -4,7 +4,9 @@ import type { Metadata } from 'next';
 
 // Amazon Associates tracking IDs. UK ids end -21, US ids end -20 (a separate Associates account).
 // An empty tag gives a plain link, which still works.
-const TAG = { uk: 'filmmyrun0a-21', us: '' }; // no US Associates account yet (2 Dec 2026)
+// The app's links stay untagged until Amazon accepts it as an Approved Mobile Application (28 Dec 2026).
+// Once it does: tag the Shop's links with links made in Associates Central, never the pop-ups' (promos.json).
+const TAG = { uk: 'filmmyrun0a-21', us: '', app: '' }; // no US Associates account yet (2 Dec 2026)
 
 export const SITE = 'https://filmmyrun.com';
 export const AUTHOR = 'Stephen Cousins';
@@ -20,7 +22,8 @@ export interface Book {
   // Use absoluteCover() anywhere that leaves this site (OG, JSON-LD, the app, the newsletter).
   cover: string;
   blurb: string; // one paragraph for cards and the generic book page
-  // price on Amazon UK; isbn is the print ISBN-13 (Kindle editions have none, the ASIN identifies them)
+  // price on Amazon UK, only for old app builds' feed: never show it beside a tagged link (Associates rules allow
+  // only prices Amazon supplies); isbn is the print ISBN-13 (Kindle editions have none, the ASIN identifies them)
   formats: { format: Format; asin: string; price: string; isbn?: string }[];
   genre: string; // Book JSON-LD genre
   seo: { title: string; description: string }; // <title> (the layout adds " | Film My Run") and meta description, <= 155 chars
@@ -281,8 +284,9 @@ export const books: Book[] = [
 
 export const bookBySlug = (slug: string) => books.find((b) => b.slug === slug);
 
-export function amazonUrl(asin: string, store: 'uk' | 'us') {
-  const host = store === 'uk' ? 'www.amazon.co.uk' : 'www.amazon.com';
+/** 'app' is Amazon UK without the Associates tag. */
+export function amazonUrl(asin: string, store: 'uk' | 'us' | 'app') {
+  const host = store === 'us' ? 'www.amazon.com' : 'www.amazon.co.uk';
   return `https://${host}/dp/${asin}${TAG[store] ? `?tag=${TAG[store]}` : ''}`;
 }
 
