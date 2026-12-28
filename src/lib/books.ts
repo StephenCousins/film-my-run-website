@@ -32,6 +32,67 @@ const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers'
 // Newest first.
 export const books: Book[] = [
   {
+    slug: 'the-interval-bible',
+    path: '/book/the-interval-bible',
+    title: 'The Interval Bible',
+    subtitle: '200 Running Sessions, from Old-School Track to Modern Threshold',
+    cover: `${COVERS}/the-interval-bible.jpg`,
+    blurb:
+      "If you do 6 x 800m every Tuesday, this book is for you. There are 200 interval sessions in here, one to a page. Pick one, go out of the door and do it. The warm-up, the reps, the rests, how hard it should feel and the cool-down are all there, and every session comes in two versions: New to It if you run regularly but haven't done much fast running, and Full Session for the whole thing.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HXXX7WHK', price: '£14.99', isbn: '9798157045968' },
+      { format: 'Kindle', asin: 'B0HXY63GT2', price: '£1.99' },
+    ],
+    genre: 'Running training',
+    seo: {
+      title: 'The Interval Bible: 200 Running Sessions',
+      description:
+        '200 interval sessions for runners, one to a page: track, hills, fartlek, threshold, VO2max and treadmill. By Stephen Cousins. Paperback and Kindle.',
+    },
+    inside: {
+      points: [
+        'Old-school track sessions, hills, fartlek, threshold and VO2max',
+        'Norwegian singles, and the double threshold they came from',
+        'Marathon sessions, trail and ultra sessions, club night games and a chapter for the treadmill',
+        '44 new sessions made for this book',
+        'A proper warm-up, with drawings of the stretches and drills',
+        'A short history of intervals, from Emil Zátopek to now',
+        "Lists at the back, so you can find a session by how long you've got or where you are",
+      ],
+      note: "I'm not a coach. I'm a runner who started late. I ran my first marathon at 42 in 3 hours 43, and at 53 I ran 2:55:42. I didn't invent most of these sessions. They come from coaches, scientists and Olympic champions, and where I know who came up with one, their name is in the book.",
+    },
+  },
+  {
+    slug: '100-marathons',
+    path: '/book/100-marathons',
+    title: '100 Marathons',
+    subtitle: 'And Why 100 Is Just a Number',
+    cover: `${COVERS}/100-marathons.jpg`,
+    blurb:
+      "I never joined the 100 Marathon Club. I didn't celebrate my hundredth. I'm not even sure which one it was. This is the story of 101 marathons, by my count, and of the friends who ran them with me and the two we lost. It's about why we keep turning up to the start line long after the PBs have stopped coming.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HXXJXTJZ', price: '£9.99', isbn: '9798157043841' },
+      { format: 'Kindle', asin: 'B0HXYDYJYW', price: '£1.99' },
+    ],
+    genre: 'Running memoir',
+    seo: {
+      title: '100 Marathons: A Running Memoir',
+      description:
+        'The story of 101 marathons, from three miles on Eastbourne seafront to 2:55 in Paris at 53. A running memoir by Stephen Cousins. Paperback and Kindle.',
+    },
+    inside: {
+      points: [
+        'Three miles along Eastbourne seafront in 2008, and shattered at the end of it',
+        'A first marathon in Paris in 2012, aged 42, in 3 hours 43, and Paris again at 53 in 2:55',
+        'Eleven Parises and ten Beachy Heads',
+        'Baby food instead of gels',
+        'A broken rib, a podium in Kent, three marathons in three days, a pier and the Arctic Circle',
+        'My wife Victoria, who went from crutches to Boston to four hundred-mile races in a single year',
+        'A lot of friends called Mark',
+      ],
+    },
+  },
+  {
     slug: 'legends-of-ultra-running',
     path: '/book/legends-of-ultra-running',
     title: 'Legends of Ultra Running',
@@ -42,7 +103,7 @@ export const books: Book[] = [
     formats: [
       { format: 'Paperback', asin: 'B0HWZJF2CX', price: '£12.99', isbn: '9798154379561' },
       { format: 'Hardcover', asin: 'B0HWRBKDBK', price: '£16.99', isbn: '9798153946269' },
-      { format: 'Kindle', asin: 'B0HWZDP2ZH', price: '£5.99' },
+      { format: 'Kindle', asin: 'B0HWZDP2ZH', price: '£3.99' },
     ],
     genre: 'Ultra running history',
     seo: {

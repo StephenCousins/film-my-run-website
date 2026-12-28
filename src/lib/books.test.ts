@@ -16,6 +16,8 @@ import { appBooks } from './app-api/shop';
 import { bookForWeek } from './newsletter-auto-populate';
 
 const PATHS: Record<string, string> = {
+  'the-interval-bible': '/book/the-interval-bible',
+  '100-marathons': '/book/100-marathons',
   'its-only-100-miles': '/book',
   'first-youve-got-to-finish': '/book/first-youve-got-to-finish',
   'parkrun-controversies': '/book/parkrun-controversies',
@@ -28,6 +30,8 @@ const PATHS: Record<string, string> = {
 
 // Every live format and its ISBN-13 (print) or ASIN (Kindle), from the KDP brief of 21 Dec 2026.
 const IDS: Record<string, string[]> = {
+  'the-interval-bible': ['9798157045968', 'B0HXY63GT2'],
+  '100-marathons': ['9798157043841', 'B0HXYDYJYW'],
   'its-only-100-miles': ['9798145299823', 'B0HK8MV2QX'],
   'first-youve-got-to-finish': ['9798145320862', '9798146536064', 'B0HNWPKXTS'],
   'parkrun-controversies': ['9798146969510', '9798146537078', 'B0HQQ11DSK'],
@@ -39,17 +43,17 @@ const IDS: Record<string, string[]> = {
 };
 
 describe('books', () => {
-  it('has the eight books at their paths', () => {
-    expect(books).toHaveLength(8);
+  it('has the ten books at their paths', () => {
+    expect(books).toHaveLength(10);
     expect(Object.fromEntries(books.map((b) => [b.slug, b.path]))).toEqual(PATHS);
-    expect(new Set(books.map((b) => b.slug)).size).toBe(8);
+    expect(new Set(books.map((b) => b.slug)).size).toBe(10);
   });
 
   it('includes the three December books with their formats and prices', () => {
     expect(bookBySlug('legends-of-ultra-running')?.formats.map((f) => [f.format, f.asin, f.price])).toEqual([
       ['Paperback', 'B0HWZJF2CX', '£12.99'],
       ['Hardcover', 'B0HWRBKDBK', '£16.99'],
-      ['Kindle', 'B0HWZDP2ZH', '£5.99'],
+      ['Kindle', 'B0HWZDP2ZH', '£3.99'],
     ]);
     expect(bookBySlug('how-i-ran-a-sub-3-marathon')?.formats.map((f) => [f.format, f.asin, f.price])).toEqual([
       ['Paperback', 'B0HW5FXX5V', '£8.99'],
@@ -159,7 +163,7 @@ describe('book JSON-LD', () => {
   it('lists every book page on /books', () => {
     const ld = JSON.parse(jsonLdHtml(booksItemListJsonLd()));
     expect(ld['@type']).toBe('ItemList');
-    expect(ld.itemListElement).toHaveLength(8);
+    expect(ld.itemListElement).toHaveLength(10);
   });
 
   it('escapes "<" so a string cannot close the script tag', () => {
