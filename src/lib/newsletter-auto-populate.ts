@@ -110,11 +110,73 @@ export function promoForWeek(week: number, baseUrl: string, items: ShopItem[] = 
   };
 }
 
-/** One of Stephen's books a week, in turn. Exported for the test. */
-export function bookForWeek(week: number, baseUrl: string, list: Book[] = books): NonNullable<NewsletterPayload['bookOfTheWeek']> | undefined {
-  const b = list[week % list.length];
-  if (!b) return undefined;
+type BookOfTheWeek = NonNullable<NewsletterPayload['bookOfTheWeek']>;
+
+function bookSection(b: Book, baseUrl: string): BookOfTheWeek {
   return { title: b.title, url: `${baseUrl}${b.path}`, description: b.blurb, imageUrl: absoluteCover(b) };
+}
+
+/**
+ * One of Stephen's books chosen from the week number alone. Only used when there's no earlier issue with a book
+ * in it (see nextBook). Exported for the test.
+ */
+export function bookForWeek(week: number, baseUrl: string, list: Book[] = books): BookOfTheWeek | undefined {
+  const b = list[week % list.length];
+  return b ? bookSection(b, baseUrl) : undefined;
+}
+
+/** The book an issue featured, matched by its page address (so a change of site address doesn't matter). */
+function bookInIssue(issue: SavedIssue, list: Book[]): Book | undefined {
+  const url = (issue.content as { bookOfTheWeek?: { url?: unknown } } | null)?.bookOfTheWeek?.url;
+  if (typeof url !== 'string') return undefined;
+  let path: string;
+  try {
+    path = new URL(url, 'https://filmmyrun.com').pathname.replace(/\/$/, '');
+  } catch {
+    return undefined;
+  }
+  return list.find((b) => b.path === path);
+}
+
+/**
+ * This week's book: the one after the book in the most recent earlier issue, in the order of the books list.
+ * Picking from the week number alone repeated a book when new books were added (the list got longer between
+ * two Mondays, so the count shifted). Going on from last week's book doesn't care how long the list is, and a
+ * new book simply joins the rotation. Any book already featured in the last few issues (fewer than there are
+ * books) is skipped, so every book gets a turn before one comes round again. With no earlier book (or none
+ * still in the list) it falls back to the week number. `recent` is newest first. Exported for the test.
+ */
+export function nextBook(recent: SavedIssue[], week: number, baseUrl: string, list: Book[] = books): BookOfTheWeek | undefined {
+  if (!list.length) return undefined;
+  const featured = recent.map((issue) => bookInIssue(issue, list));
+  const last = featured.find(Boolean);
+  if (!last) return bookForWeek(week, baseUrl, list);
+
+  const start = list.indexOf(last) + 1;
+  const recentlyUsed = new Set(featured.slice(0, list.length - 1).filter(Boolean));
+  for (let i = 0; i < list.length; i++) {
+    const b = list[(start + i) % list.length];
+    if (!recentlyUsed.has(b)) return bookSection(b, baseUrl);
+  }
+  return bookSection(list[start % list.length], baseUrl);
+}
+
+/** A marathon is 42.195km. 26.2 miles converted to km comes out at 42.165, which is how most marathons are stored. */
+const MARATHON_KM = 42.195;
+const MARATHON_FROM_MILES_KM = 26.2 * 1.60934; // 42.1647...
+
+/**
+ * The race distance as shown in the newsletter. The stored 26.2-mile figure (42.165 or close to it) is shown as
+ * the official 42.195km; every other distance, including marathons that really are longer, is shown as stored.
+ * Exported for the test.
+ */
+export function formatRaceDistanceKm(distance: { toString(): string } | number | string | null | undefined): string {
+  if (distance === null || distance === undefined) return '';
+  const text = String(distance).trim();
+  const km = Number(text);
+  if (!text || !Number.isFinite(km) || km <= 0) return '';
+  if (Math.abs(km - MARATHON_FROM_MILES_KM) < 0.005) return `${MARATHON_KM}km`;
+  return `${text}km`;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -376,7 +438,7 @@ async function autoPopulateVideo(
 
   if (!thumbnailUrl) return;
 
-  const distanceText = race.distance_km ? `${race.distance_km}km` : '';
+  const distanceText = formatRaceDistanceKm(race.distance_km);
   const typeText = race.type || '';
   const description = [typeText, distanceText].filter(Boolean).join(' — ') || 'Watch the race video';
 
@@ -611,7 +673,7 @@ export async function autoPopulateNewsletter(
   await autoPopulateArchives(payload, baseUrl, recent); // after the latest post, so it can avoid it
 
   if (!payload.promo) payload.promo = promoForWeek(weekIndex(), baseUrl);
-  if (!payload.bookOfTheWeek) payload.bookOfTheWeek = bookForWeek(weekIndex(), baseUrl);
+  if (!payload.bookOfTheWeek) payload.bookOfTheWeek = nextBook(recent, weekIndex(), baseUrl);
 
   // A subject that says what's inside, not the same line every week. Stephen can still edit it.
   if (payload.subject === DEFAULT_SUBJECT) {
