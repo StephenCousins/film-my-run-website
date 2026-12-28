@@ -119,10 +119,20 @@ describe('bookMetadata', () => {
     }
   });
 
-  it("keeps the title of Runners: What Are We Like? and uses the brief's description", () => {
+  it("keeps the title of Runners: What Are We Like? and the brief's description, minus the Christmas wording", () => {
     const m = bookMetadata(bookBySlug('runners-what-are-we-like')!);
     expect(m.title).toBe('Runners: What Are We Like?');
-    expect(m.description).toHaveLength(143);
+    expect(m.description).toBe(
+      'Thirty runners to collect, each on a trading card with a full-colour cartoon. A funny gift for runners by Stephen Cousins. Paperback and Kindle.',
+    );
+    expect(String(m.description).length).toBeLessThanOrEqual(155);
+  });
+
+  it('the Runners blurb works all year round (no stocking filler after Christmas)', () => {
+    const b = bookBySlug('runners-what-are-we-like')!;
+    expect(b.blurb).not.toMatch(/stocking|christmas/i);
+    expect(b.blurb).toMatch(/^Thirty runners to collect/);
+    expect(b.blurb).toMatch(/wee behind a shed\.$/);
   });
 });
 

@@ -44,7 +44,8 @@ vi.mock('@/lib/parkrun-db', () => ({
   formatTime: (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
 }));
 
-const { autoPopulateNewsletter, DEFAULT_SUBJECT, bookForWeek, usedPostUrls, pickArchivePost } = await import('./newsletter-auto-populate');
+const { autoPopulateNewsletter, DEFAULT_SUBJECT, bookForWeek, nextBook, formatRaceDistanceKm, usedPostUrls, pickArchivePost } = await import('./newsletter-auto-populate');
+const { books } = await import('./books');
 const { checkIssue } = await import('./newsletter/checks');
 const { buildNewsletterHtml } = await import('./newsletter-template');
 
@@ -91,6 +92,59 @@ describe('autoPopulateNewsletter (whole draft)', () => {
     const n = new Set(urls).size;
     expect(urls.slice(0, n)).toEqual(urls.slice(n, 2 * n));
     expect(bookForWeek(0, BASE, [])).toBeUndefined();
+  });
+
+  it('book of the week goes on from the book in the last issue, whatever the length of the list', () => {
+    const issueWith = (path: string) => ({ content: { bookOfTheWeek: { url: `${BASE}${path}` } } });
+    const runners = books.findIndex((b) => b.slug === 'runners-what-are-we-like');
+    // 28 Dec 2026: the list grew from 5 to 8 to 10 books in a week, and the week number landed on Runners twice.
+    const pick = nextBook([issueWith('/book/runners-what-are-we-like'), issueWith('/book/parkrun-controversies')], 2973, BASE)!;
+    expect(pick.url).toBe(`${BASE}${books[(runners + 1) % books.length].path}`);
+    expect(pick.url).not.toContain('runners-what-are-we-like');
+  });
+
+  it('book of the week works through every book (new ones too) before repeating', () => {
+    const issues: { content: unknown }[] = [];
+    const seen: string[] = [];
+    for (let w = 0; w < books.length * 2; w++) {
+      const b = nextBook(issues, 3000 + w, BASE)!;
+      seen.push(b.url);
+      issues.unshift({ content: { bookOfTheWeek: b } });
+    }
+    expect(new Set(seen.slice(0, books.length)).size).toBe(books.length);
+    expect(seen.slice(books.length)).toEqual(seen.slice(0, books.length));
+  });
+
+  it('book of the week skips a book featured in the last few issues', () => {
+    const issueWith = (b: (typeof books)[number]) => ({ content: { bookOfTheWeek: { url: `${BASE}${b.path}` } } });
+    // Last issue had book 0; the issue before had book 1 (say Stephen swapped it by hand), so the pick is book 2.
+    const pick = nextBook([issueWith(books[0]), issueWith(books[1])], 0, BASE)!;
+    expect(pick.url).toBe(`${BASE}${books[2].path}`);
+  });
+
+  it('book of the week falls back to the week number with no usable history', () => {
+    expect(nextBook([], 1234, BASE)).toEqual(bookForWeek(1234, BASE));
+    const gone = [{ content: { bookOfTheWeek: { url: `${BASE}/book/no-longer-listed` } } }, { content: {} }, { content: null }];
+    expect(nextBook(gone, 1234, BASE)).toEqual(bookForWeek(1234, BASE));
+    expect(nextBook([], 0, BASE, [])).toBeUndefined();
+  });
+
+  it('a draft built after last week\'s issue picks a different book', async () => {
+    db.issues = [{ content: { bookOfTheWeek: { url: `${BASE}/book/runners-what-are-we-like` } } }];
+    const p = await build();
+    expect(p.bookOfTheWeek?.url).not.toBe(`${BASE}/book/runners-what-are-we-like`);
+  });
+
+  it('shows a marathon stored as 26.2 miles in km as the official 42.195km', () => {
+    expect(formatRaceDistanceKm('42.165')).toBe('42.195km');
+    expect(formatRaceDistanceKm(42.165)).toBe('42.195km');
+    expect(formatRaceDistanceKm({ toString: () => '42.165' })).toBe('42.195km'); // a Prisma Decimal
+    expect(formatRaceDistanceKm('42.195')).toBe('42.195km');
+    expect(formatRaceDistanceKm('43.774')).toBe('43.774km'); // a longer marathon stays as it is
+    expect(formatRaceDistanceKm('160.934')).toBe('160.934km');
+    expect(formatRaceDistanceKm('48.28')).toBe('48.28km');
+    expect(formatRaceDistanceKm(null)).toBe('');
+    expect(formatRaceDistanceKm('0')).toBe('');
   });
 
   it('the archive never repeats the latest post', async () => {
