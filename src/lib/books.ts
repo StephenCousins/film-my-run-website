@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 
 // Amazon Associates tracking IDs. UK ids end -21, US ids end -20 (a separate Associates account).
 // An empty tag gives a plain link, which still works.
-// The app's links stay untagged until Amazon accepts it as an Approved Mobile Application (28 Dec 2026).
-// Once it does: tag the Shop's links with links made in Associates Central, never the pop-ups' (promos.json).
-const TAG = { uk: 'filmmyrun0a-21', us: '', app: '' }; // no US Associates account yet (2 Dec 2026)
+// The app never gets a tagged link: Amazon only allows those in an app it has approved. Until it approves ours the
+// app links to the book's page here (appBookUrl), where the tagged buttons are (Stephen, 28 Dec 2026).
+const TAG = { uk: 'filmmyrun0a-21', us: '' }; // no US Associates account yet (2 Dec 2026)
 
 export const SITE = 'https://filmmyrun.com';
 export const AUTHOR = 'Stephen Cousins';
@@ -284,14 +284,16 @@ export const books: Book[] = [
 
 export const bookBySlug = (slug: string) => books.find((b) => b.slug === slug);
 
-/** 'app' is Amazon UK without the Associates tag. */
-export function amazonUrl(asin: string, store: 'uk' | 'us' | 'app') {
-  const host = store === 'us' ? 'www.amazon.com' : 'www.amazon.co.uk';
+export function amazonUrl(asin: string, store: 'uk' | 'us') {
+  const host = store === 'uk' ? 'www.amazon.co.uk' : 'www.amazon.com';
   return `https://${host}/dp/${asin}${TAG[store] ? `?tag=${TAG[store]}` : ''}`;
 }
 
 /** The book's canonical URL. */
 export const bookUrl = (b: Book) => `${SITE}${b.path}`;
+
+/** The book's page for someone coming from the app: BuyButtons hides Kindle there (App Review 3.1.1). */
+export const appBookUrl = (b: Book) => `${bookUrl(b)}?from=app`;
 
 /** The cover as an absolute URL (local covers resolve against filmmyrun.com). */
 export const absoluteCover = (b: Book) => (b.cover.startsWith('http') ? b.cover : `${SITE}${b.cover}`);

@@ -1,8 +1,21 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { amazonUrl, type Book } from '@/lib/books';
 
 // Amazon buttons for one book: UK buttons, then a line of Amazon.com links.
 export default function BuyButtons({ book }: { book: Book }) {
-  const live = book.formats.filter((f) => f.asin);
+  // Someone sent here by the app sees print only, for the rest of the visit: App Review 3.1.1 (appBookUrl in lib/books).
+  const [fromApp, setFromApp] = useState(false);
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('from') === 'app') sessionStorage.setItem('fromApp', '1');
+      setFromApp(sessionStorage.getItem('fromApp') === '1');
+    } catch {
+      setFromApp(window.location.search.includes('from=app')); // storage blocked
+    }
+  }, []);
+  const live = book.formats.filter((f) => f.asin && !(fromApp && f.format === 'Kindle'));
   return (
     <div className="mt-8">
       <div className="flex flex-wrap gap-3">

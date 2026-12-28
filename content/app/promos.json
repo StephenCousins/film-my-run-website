@@ -1,5 +1,5 @@
 {
-  "_comment": "The app's pop-up (docs/app-api.md, promo). The first promo whose dates include today is shown, once per phone per id: give each new promo a new id. kind is \"link\" (button opens url: shop, Amazon, YouTube, or a filmmyrun:// link inside the app) or \"newsletter\" (email field; url is ignored). Dates are YYYY-MM-DD inclusive. imageUrl is optional (full R2 URL). Amazon links here never carry an Associates tag (Amazon bars tagged links in pop-ups). Edit here and push; the site deploys.",
+  "_comment": "The app's pop-up (docs/app-api.md, promo). The first promo whose dates include today is shown, once per phone per id: give each new promo a new id. kind is \"link\" (button opens url: shop, Amazon, YouTube, or a filmmyrun:// link inside the app) or \"newsletter\" (email field; url is ignored). Dates are YYYY-MM-DD inclusive. imageUrl is optional (full R2 URL). For a book use its page here with ?from=app, never a tagged Amazon link (Amazon bars those in pop-ups). Edit here and push; the site deploys.",
   "promos": [
     {
       "id": "book-interval-bible-1",
@@ -7,8 +7,8 @@
       "title": "Bored of 6 x 800m?",
       "body": "My new book, The Interval Bible, has 200 interval sessions, one to a page, with the warm-up, the reps and the rests all there. Every one has an easier version if you haven't done much fast running. Pick one, go out of the door and do it.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/interval-bible.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HXXX7WHK",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/the-interval-bible?from=app",
       "startsAt": "2026-12-27",
       "endsAt": "2027-01-15"
     },
@@ -18,8 +18,8 @@
       "title": "He ran a horse race without a horse",
       "body": "Gordy Ainsleigh ran a 100-mile horse race on foot, and that's how Western States started. His is one of fifty stories in my book Legends of Ultra Running, from the Victorian six-day races to Courtney Dauwalter.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/legends-of-ultra-running.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HWZJF2CX",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/legends-of-ultra-running?from=app",
       "startsAt": "2027-01-16",
       "endsAt": "2027-01-31"
     },
@@ -29,8 +29,8 @@
       "title": "200 sessions to choose from",
       "body": "Hills, fartlek, old-school track, Norwegian singles and a whole chapter for the treadmill. They're all in The Interval Bible, and the lists at the back find you a session by how long you've got or where you are.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/interval-bible.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HXXX7WHK",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/the-interval-bible?from=app",
       "startsAt": "2027-02-01",
       "endsAt": "2027-02-14"
     },
@@ -40,8 +40,8 @@
       "title": "The potato farmer who won at 61",
       "body": "Cliff Young was 61 when he won Sydney to Melbourne. He's in my book Legends of Ultra Running along with Joss Naylor, Ann Trason, Jasmin Paris and 46 others, and you can read each story on its own.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/legends-of-ultra-running.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HWZJF2CX",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/legends-of-ultra-running?from=app",
       "startsAt": "2027-02-15",
       "endsAt": "2027-02-28"
     },
@@ -51,8 +51,8 @@
       "title": "From 3:43 to 2:55",
       "body": "I ran my first Paris Marathon in 3:43:25 and my eleventh in 2:55:42, when I was 53. How I Ran a Sub-3 Marathon has every run from the last thirteen weeks, straight from Strava, and a plan you can make your own.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/how-i-ran-a-sub-3-marathon.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HW5FXX5V",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/how-i-ran-a-sub-3-marathon?from=app",
       "startsAt": "2027-03-01",
       "endsAt": "2027-03-15"
     },
@@ -73,8 +73,8 @@
       "title": "A lot of very slow running",
       "body": "Two hard sessions a week and the rest nearly two minutes a kilometre slower than race pace. That's how I trained to run 2:55:42 in Paris at 53, and every run is in How I Ran a Sub-3 Marathon.",
       "imageUrl": "https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers/how-i-ran-a-sub-3-marathon.jpg",
-      "button": "See it on Amazon",
-      "url": "https://www.amazon.co.uk/dp/B0HW5FXX5V",
+      "button": "See the book",
+      "url": "https://filmmyrun.com/book/how-i-ran-a-sub-3-marathon?from=app",
       "startsAt": "2027-04-01",
       "endsAt": "2027-04-15"
     },

@@ -12,14 +12,14 @@ describe('appShopCatalogue', () => {
     expect(FEATURED[0]).toBe(c.featured[0]);
   });
 
-  it('lists books with print formats only, each linking to Amazon UK', () => {
+  it('lists books with print formats only, each linking to its page here, marked as from the app', () => {
     const { books } = appShopCatalogue();
     expect(books.length).toBeGreaterThan(0);
     for (const b of books) {
       expect(b.formats.length).toBeGreaterThan(0);
       for (const f of b.formats) {
         expect(f.format).not.toBe('Kindle');
-        expect(f.url).toMatch(/^https:\/\/www\.amazon\.co\.uk\/dp\/[A-Z0-9]{10}/);
+        expect(f.url).toMatch(/^https:\/\/filmmyrun\.com\/book(\/[a-z0-9-]+)?\?from=app$/);
       }
     }
   });

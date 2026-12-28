@@ -5,6 +5,8 @@ import {
   books,
   bookBySlug,
   amazonUrl,
+  appBookUrl,
+  bookByLink,
   absoluteCover,
   bookMetadata,
   bookJsonLd,
@@ -101,7 +103,6 @@ describe('books', () => {
   it('tags UK Amazon links only', () => {
     expect(amazonUrl('B0HWZJF2CX', 'uk')).toBe('https://www.amazon.co.uk/dp/B0HWZJF2CX?tag=filmmyrun0a-21');
     expect(amazonUrl('B0HWZJF2CX', 'us')).toBe('https://www.amazon.com/dp/B0HWZJF2CX');
-    expect(amazonUrl('B0HWZJF2CX', 'app')).toBe('https://www.amazon.co.uk/dp/B0HWZJF2CX');
   });
 });
 
@@ -182,12 +183,17 @@ describe('books elsewhere', () => {
     for (const b of app) {
       expect(b.cover).toMatch(/^https:\/\//);
       expect(b.formats.every((f) => f.format !== 'Kindle')).toBe(true);
-      expect(JSON.stringify(b)).not.toContain('tag=');
+      expect(JSON.stringify(b)).not.toMatch(/tag=|amazon\.co/);
     }
   });
 
-  it('keeps the Associates tag out of the pop-ups', () => {
-    expect(JSON.stringify(promos.promos)).not.toContain('tag=');
+  it('sends the pop-ups to a real book page, marked as from the app, or to a screen in the app', () => {
+    for (const p of promos.promos) {
+      if (p.url.startsWith('filmmyrun://')) continue;
+      const b = bookByLink(p.url);
+      expect(b, p.id).toBeDefined();
+      expect(p.url).toBe(appBookUrl(b!));
+    }
   });
 
   it('gives the newsletter an absolute cover URL', () => {
