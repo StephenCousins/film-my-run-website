@@ -29,8 +29,114 @@ export interface Book {
 
 const COVERS = 'https://pub-dbf37311fd7c4d94b4e1f0eb78ebdd18.r2.dev/book/covers';
 
-// Newest first.
+// Best sellers first: lifetime units on KDP Reports > Orders, 28 Dec 2026. Books with no sales yet follow, newest first.
 export const books: Book[] = [
+  {
+    slug: 'parkrun-controversies',
+    path: '/book/parkrun-controversies',
+    title: 'parkrun Controversies',
+    subtitle: "It's not a race. Apparently.",
+    cover: `${COVERS}/parkrun-controversies-v2.jpg`,
+    blurb:
+      "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HTJXRR1V', price: '£9.99', isbn: '9798146969510' },
+      { format: 'Hardcover', asin: 'B0HT62YQ9J', price: '£16.99', isbn: '9798146537078' },
+      { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£3.99' },
+    ],
+    genre: 'parkrun history',
+    seo: {
+      title: "parkrun Controversies: It's Not a Race",
+      description:
+        "It's a run, not a race. So why does everyone care who came first? Stephen Cousins on parkrun's biggest arguments. Paperback, hardcover and Kindle.",
+    },
+  },
+  {
+    slug: 'its-only-100-miles',
+    path: '/book',
+    title: "It's Only 100 Miles",
+    subtitle: "A mid-pack runner's guide to ultramarathons, from your first 50K to 100 miles",
+    cover: `${COVERS}/its-only-100-miles.jpg`,
+    blurb:
+      "Everything I wish someone had told me before my first ultra: how long your race will really take, training in hours not miles, eating at mile 54, kit, crew, the dark bit, and when to stop. Real times from 181 marathons and ultras, in full colour.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HSXND987', price: '£13.99', isbn: '9798145299823' },
+      { format: 'Kindle', asin: 'B0HK8MV2QX', price: '£7.99' },
+    ],
+    genre: 'Ultramarathon guide',
+    seo: {
+      title: "It's Only 100 Miles: Ultramarathon Guide",
+      description:
+        "Stephen Cousins's mid-pack guide to ultramarathons, from your first 50K to 100 miles. Real times, real races and every mistake. Paperback and Kindle.",
+    },
+  },
+  {
+    slug: 'first-youve-got-to-finish',
+    path: '/book/first-youve-got-to-finish',
+    title: "First, You've Got to Finish",
+    subtitle: 'One night, one hundred miles and the British runner who finally won UTMB',
+    cover: `${COVERS}/first-youve-got-to-finish.jpg`,
+    blurb:
+      'Tom Evans had failed at UTMB twice. In August 2025 he lined up again with a storm coming and a three-month-old daughter at home. The story of that night, checkpoint by checkpoint, with stills from the film.',
+    formats: [
+      { format: 'Paperback', asin: 'B0HSW4S74X', price: '£8.99', isbn: '9798145320862' },
+      { format: 'Hardcover', asin: 'B0HT51HC6N', price: '£14.99', isbn: '9798146536064' },
+      { format: 'Kindle', asin: 'B0HNWPKXTS', price: '£4.99' },
+    ],
+    genre: 'Ultra running biography',
+    seo: {
+      title: "First, You've Got to Finish: Tom Evans & UTMB",
+      description:
+        'One night, one hundred miles, and the British runner who finally won UTMB. Stephen Cousins on Tom Evans at UTMB 2025. Paperback, hardcover, Kindle.',
+    },
+  },
+  {
+    slug: 'runners-what-are-we-like',
+    path: '/book/runners-what-are-we-like',
+    title: 'Runners',
+    subtitle: 'What Are We Like?',
+    cover: `${COVERS}/runners-what-are-we-like-v2.jpg`,
+    blurb:
+      "Thirty runners to collect, each on a bright trading card with a full-colour cartoon, stats out of ten for Speed, Smugness, Nerve and Pong, where to find them and the thing they always say. From the Tree Hugger to Pasta La Vista and the Moving Time Merchant to Never Again (Again). Tick Got One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
+    formats: [
+      { format: 'Paperback', asin: 'B0HT9SVM35', price: '£7.99', isbn: '9798146972671' },
+      { format: 'Kindle', asin: 'B0HC4LHXFL', price: '£2.99' },
+    ],
+    genre: 'Running humour',
+    seo: {
+      // Blurb follows the 7 Dec collect-them-all rebrand (KDP description).
+      title: 'Runners: What Are We Like?',
+      description:
+        'Thirty runners to collect, each on a trading card with a full-colour cartoon. A funny stocking filler by Stephen Cousins. Paperback and Kindle.',
+    },
+  },
+  {
+    slug: 'running-trivia',
+    path: '/book/running-trivia',
+    title: 'Running Trivia',
+    subtitle: '500 Questions for Runners, from parkrun to the Olympics',
+    cover: `${COVERS}/running-trivia.jpg`,
+    blurb:
+      'Think you know running? Five hundred questions to settle it. 25 themed rounds of 20 questions, from parkrun and the London Marathon to Bob Graham Rounds, carbon plates, the first sub-two-hour marathon and the history of the mile. Perfect for club quiz nights, long car journeys, rest days and the runner who thinks they know it all.',
+    formats: [
+      { format: 'Paperback', asin: 'B0HVY8LCK6', price: '£7.99', isbn: '9798151967808' },
+      { format: 'Kindle', asin: 'B0HTT5W7LD', price: '£2.99' },
+    ],
+    genre: 'Quiz and trivia',
+    seo: {
+      title: 'Running Trivia: 500 Questions for Runners',
+      description:
+        '500 running trivia questions in 25 themed rounds, from parkrun to the Olympics, with answers and facts. By Stephen Cousins. Paperback and Kindle.',
+    },
+    inside: {
+      points: [
+        "Each round's questions sit on one spread with the answers overleaf, so you can read them out without giving anything away",
+        'Every answer comes with a fact worth knowing',
+        'Questions get harder through each round, and Round 25 is for the experts',
+        'Every question checked against official and published sources in November 2026',
+      ],
+    },
+  },
   {
     slug: 'the-interval-bible',
     path: '/book/the-interval-bible',
@@ -156,33 +262,6 @@ export const books: Book[] = [
     },
   },
   {
-    slug: 'running-trivia',
-    path: '/book/running-trivia',
-    title: 'Running Trivia',
-    subtitle: '500 Questions for Runners, from parkrun to the Olympics',
-    cover: `${COVERS}/running-trivia.jpg`,
-    blurb:
-      'Think you know running? Five hundred questions to settle it. 25 themed rounds of 20 questions, from parkrun and the London Marathon to Bob Graham Rounds, carbon plates, the first sub-two-hour marathon and the history of the mile. Perfect for club quiz nights, long car journeys, rest days and the runner who thinks they know it all.',
-    formats: [
-      { format: 'Paperback', asin: 'B0HVY8LCK6', price: '£7.99', isbn: '9798151967808' },
-      { format: 'Kindle', asin: 'B0HTT5W7LD', price: '£2.99' },
-    ],
-    genre: 'Quiz and trivia',
-    seo: {
-      title: 'Running Trivia: 500 Questions for Runners',
-      description:
-        '500 running trivia questions in 25 themed rounds, from parkrun to the Olympics, with answers and facts. By Stephen Cousins. Paperback and Kindle.',
-    },
-    inside: {
-      points: [
-        "Each round's questions sit on one spread with the answers overleaf, so you can read them out without giving anything away",
-        'Every answer comes with a fact worth knowing',
-        'Questions get harder through each round, and Round 25 is for the experts',
-        'Every question checked against official and published sources in November 2026',
-      ],
-    },
-  },
-  {
     slug: 'runners-word-search',
     path: '/book/runners-word-search',
     title: "Runners' Word Search",
@@ -196,85 +275,6 @@ export const books: Book[] = [
       title: "Runners' Word Search: 100 Puzzles",
       description:
         'A hundred running-themed word searches for rest days: 1,710 words, none repeated, plus a bonus Film My Run puzzle. Paperback by Stephen Cousins.',
-    },
-  },
-  {
-    slug: 'parkrun-controversies',
-    path: '/book/parkrun-controversies',
-    title: 'parkrun Controversies',
-    subtitle: "It's not a race. Apparently.",
-    cover: `${COVERS}/parkrun-controversies-v2.jpg`,
-    blurb:
-      "It's a run, not a race. So why does everybody care who came first? Course lengths, the records that came off the website, dogs, buggies, Contra, the milestone t-shirts that used to be free, and every other argument that comes with half a million people every Saturday.",
-    formats: [
-      { format: 'Paperback', asin: 'B0HTJXRR1V', price: '£9.99', isbn: '9798146969510' },
-      { format: 'Hardcover', asin: 'B0HT62YQ9J', price: '£16.99', isbn: '9798146537078' },
-      { format: 'Kindle', asin: 'B0HQQ11DSK', price: '£3.99' },
-    ],
-    genre: 'parkrun history',
-    seo: {
-      title: "parkrun Controversies: It's Not a Race",
-      description:
-        "It's a run, not a race. So why does everyone care who came first? Stephen Cousins on parkrun's biggest arguments. Paperback, hardcover and Kindle.",
-    },
-  },
-  {
-    slug: 'runners-what-are-we-like',
-    path: '/book/runners-what-are-we-like',
-    title: 'Runners',
-    subtitle: 'What Are We Like?',
-    cover: `${COVERS}/runners-what-are-we-like-v2.jpg`,
-    blurb:
-      "Thirty runners to collect, each on a bright trading card with a full-colour cartoon, stats out of ten for Speed, Smugness, Nerve and Pong, where to find them and the thing they always say. From the Tree Hugger to Pasta La Vista and the Moving Time Merchant to Never Again (Again). Tick Got One for your mates and Been One for yourself. The perfect stocking filler for anyone who has ever had a wee behind a shed.",
-    formats: [
-      { format: 'Paperback', asin: 'B0HT9SVM35', price: '£7.99', isbn: '9798146972671' },
-      { format: 'Kindle', asin: 'B0HC4LHXFL', price: '£2.99' },
-    ],
-    genre: 'Running humour',
-    seo: {
-      // Blurb follows the 7 Dec collect-them-all rebrand (KDP description).
-      title: 'Runners: What Are We Like?',
-      description:
-        'Thirty runners to collect, each on a trading card with a full-colour cartoon. A funny stocking filler by Stephen Cousins. Paperback and Kindle.',
-    },
-  },
-  {
-    slug: 'first-youve-got-to-finish',
-    path: '/book/first-youve-got-to-finish',
-    title: "First, You've Got to Finish",
-    subtitle: 'One night, one hundred miles and the British runner who finally won UTMB',
-    cover: `${COVERS}/first-youve-got-to-finish.jpg`,
-    blurb:
-      'Tom Evans had failed at UTMB twice. In August 2025 he lined up again with a storm coming and a three-month-old daughter at home. The story of that night, checkpoint by checkpoint, with stills from the film.',
-    formats: [
-      { format: 'Paperback', asin: 'B0HSW4S74X', price: '£8.99', isbn: '9798145320862' },
-      { format: 'Hardcover', asin: 'B0HT51HC6N', price: '£14.99', isbn: '9798146536064' },
-      { format: 'Kindle', asin: 'B0HNWPKXTS', price: '£4.99' },
-    ],
-    genre: 'Ultra running biography',
-    seo: {
-      title: "First, You've Got to Finish: Tom Evans & UTMB",
-      description:
-        'One night, one hundred miles, and the British runner who finally won UTMB. Stephen Cousins on Tom Evans at UTMB 2025. Paperback, hardcover, Kindle.',
-    },
-  },
-  {
-    slug: 'its-only-100-miles',
-    path: '/book',
-    title: "It's Only 100 Miles",
-    subtitle: "A mid-pack runner's guide to ultramarathons, from your first 50K to 100 miles",
-    cover: `${COVERS}/its-only-100-miles.jpg`,
-    blurb:
-      "Everything I wish someone had told me before my first ultra: how long your race will really take, training in hours not miles, eating at mile 54, kit, crew, the dark bit, and when to stop. Real times from 181 marathons and ultras, in full colour.",
-    formats: [
-      { format: 'Paperback', asin: 'B0HSXND987', price: '£13.99', isbn: '9798145299823' },
-      { format: 'Kindle', asin: 'B0HK8MV2QX', price: '£7.99' },
-    ],
-    genre: 'Ultramarathon guide',
-    seo: {
-      title: "It's Only 100 Miles: Ultramarathon Guide",
-      description:
-        "Stephen Cousins's mid-pack guide to ultramarathons, from your first 50K to 100 miles. Real times, real races and every mistake. Paperback and Kindle.",
     },
   },
 ];
