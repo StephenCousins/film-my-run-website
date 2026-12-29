@@ -170,3 +170,5 @@ Env: `GARMIN_COACH_API_KEY` as well as the three above.
 ## Shop catalogue: books (2 Dec 2026)
 
 `GET /api/app/v1/shop` also returns `books`: `[{ slug, title, subtitle, cover, blurb, formats: [{ format, price, url }] }]`, paperback and hardcover only (no Kindle: App Review 3.1.1, and It's Only 100 Miles is an iOS in-app purchase). `url` is the book's page on this site with `?from=app` (28 Dec 2026; that page hides Kindle and carries the tagged Amazon links) until Amazon approves the app for its own; the apps open it outside the app. `price` is only sent for older builds. Source: `src/lib/books.ts`. Older app builds ignore the field.
+
+It also returns `bookCards` (29 Dec 2026, apps from 1.5): `{ [screen]: { slug, title, subtitle, cover, url } }`, the one book a screen shows under its result. Change which book goes where in `BOOK_CARDS` (`src/lib/app-api/shop.ts`); no app update needed. `url` is the book's page, or `filmmyrun://guide` for It's Only 100 Miles.
