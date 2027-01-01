@@ -6,7 +6,7 @@ import Footer from '@/components/layout/Footer';
 export const metadata: Metadata = {
   title: 'WSFRL app: Privacy Policy',
   alternates: { canonical: 'https://filmmyrun.com/wsfrl/privacy' },
-  description: 'How the West Sussex Fun Run League app for iPhone and Android handles your data. Short version: nothing, unless you suggest a correction.',
+  description: 'How the West Sussex Fun Run League app for iPhone and Android handles your data. Short version: very little, and nothing that says who you are unless you suggest a correction.',
 };
 
 const CONTACT = 'stephen@filmmyrun.com';
@@ -36,12 +36,13 @@ export default function WsfrlPrivacyPage() {
             <h1 className="font-display text-3xl lg:text-4xl font-bold text-foreground mb-8">WSFRL app: Privacy Policy</h1>
 
             <div className="prose prose-zinc dark:prose-invert max-w-none">
-              <p className="text-secondary text-sm mb-8">Last updated: 6 December 2026</p>
+              <p className="text-secondary text-sm mb-8">Last updated: 1 January 2027</p>
 
               <Section title="The short version">
                 <P>
                   The West Sussex Fun Run League app has no account, no sign-in, no analytics and no ads. The only time
                   it sends anything about you is if you choose to suggest a correction to a runner&apos;s name (section 3).
+                  If you allow notifications, a code that lets us reach your phone is used to send them (section 4).
                   Your email address is used to confirm that request, and is only kept if you ask to be told when the
                   change is made.
                 </P>
@@ -88,7 +89,26 @@ export default function WsfrlPrivacyPage() {
                 </P>
               </Section>
 
-              <Section title="4. Maps and race films">
+              <Section title="4. Notifications">
+                <P>
+                  If you allow notifications, the app reminds you about races and tells you when results are published.
+                  You can turn either off in the app under About, or in your phone&apos;s settings. Race reminders are
+                  set on the phone itself, and your answer to &ldquo;Are you going?&rdquo; stays there.
+                </P>
+                <P>
+                  To tell you that results are in, iPhones give our results server a code from Apple that lets it reach
+                  your phone. It isn&apos;t linked to your name, and it&apos;s deleted when you turn results
+                  notifications off. On Android, Google&apos;s Firebase Cloud Messaging delivers them: Google gives the
+                  app a code of its own and we don&apos;t store it.
+                </P>
+                <P>
+                  The league website, westsussexfunrunleague.uk, can send the same notifications if you press
+                  &ldquo;Notify me about races and results&rdquo;. Our server then keeps the address your browser gives
+                  it for notifications, until you turn them off.
+                </P>
+              </Section>
+
+              <Section title="5. Maps and race films">
                 <P>
                   A race page shows a map of the venue. On iPhone, the app sends the venue&apos;s postcode to Apple Maps
                   to place the pin, and Directions opens Apple Maps. On Android, the app sends nothing for the map: tapping
@@ -102,11 +122,11 @@ export default function WsfrlPrivacyPage() {
                 </P>
               </Section>
 
-              <Section title="5. Links">
+              <Section title="6. Links">
                 <P>Links to the league website and club websites open in your browser (Safari on iPhone). Those sites have their own privacy policies.</P>
               </Section>
 
-              <Section title="6. Crash reports">
+              <Section title="7. Crash reports">
                 <P>
                   If you&apos;ve allowed it on your iPhone, Apple may share anonymous crash reports and usage figures with
                   us. They don&apos;t identify you. You can change this in the iPhone&apos;s Settings under Privacy &amp;
@@ -119,22 +139,22 @@ export default function WsfrlPrivacyPage() {
                 </P>
               </Section>
 
-              <Section title="7. Emailing us">
+              <Section title="8. Emailing us">
                 <P>If you email <Mail />, we keep your email so we can reply, and delete it on request.</P>
               </Section>
 
-              <Section title="8. Children">
+              <Section title="9. Children">
                 <P>
-                  The app has no accounts. Apart from a correction someone chooses to send (section 3), it collects no
-                  personal data from anyone, children included. Junior race results appear as the league publishes them.
+                  The app has no accounts. Apart from a correction someone chooses to send (section 3) and the
+                  notification code (section 4), it collects no personal data from anyone, children included. Junior race results appear as the league publishes them.
                 </P>
               </Section>
 
-              <Section title="9. Changes">
+              <Section title="10. Changes">
                 <P>If this policy changes in a way that matters, we&apos;ll say so on this page and in the app&apos;s release notes.</P>
               </Section>
 
-              <Section title="10. Contact">
+              <Section title="11. Contact">
                 <P>
                   Stephen Cousins, Film My Run: <Mail />
                 </P>
